@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"os"
 )
 
@@ -12,6 +13,17 @@ type DoorbellConfig struct {
 	Group        string `json:"group"`
 	DefaultChime bool   `json:"default_chime"`
 	LEDColor     int    `json:"led_color"`
+}
+
+type Device struct {
+	Volume string   `json:"volume"`
+	IpAdr  string   `json:"ip_adr"`
+	Name   string   `json:"name"`
+	Groups []string `json:"groups"`
+}
+
+type Devices struct {
+	Devices []Device `json:"devices"`
 }
 
 func generateServerDefaults() {
@@ -41,6 +53,13 @@ func generateServerDefaults() {
 	writeJSONFile(paths.GetConfigPath("chimes.json"), audioFiles)
 }
 
+func (devices *Devices) addNew(new Device) {
+	devices.Devices = append(devices.Devices, new)
+
+	writeJSONFile(serverPaths.GetConfigPath("devices.json"), &devices.Devices)
+	log.Printf("Added new device %s to server with IP %s", new.Name, new.IpAdr)
+}
+
 func addDeviceEntry(ipAddress string) {
 	paths := GetServerPaths()
 	devicesFile := paths.GetConfigPath("devices.json")
@@ -54,6 +73,33 @@ func addDeviceEntry(ipAddress string) {
 	writeJSONFile(devicesFile, devices)
 
 	fmt.Printf("Added device %s to server\n", ipAddress)
+}
+
+func readDevicesConfig() Devices {
+	var devices []Device
+
+	data, err := os.ReadFile(serverPaths.GetConfigPath("devices.json"))
+	if err != nil {
+		log.Printf("Error reading devices.json: %v\n", err)
+		return Devices{}
+	}
+	err = json.Unmarshal(data, &devices)
+	if err != nil {
+		log.Printf("Error parsing devices.json: %v\n", err)
+		return Devices{}
+	}
+
+	return Devices{Devices: devices}
+}
+
+func findDeviceByIP(ipAddress string, devices []Device) *Device {
+	for _, device := range devices {
+		if device.IpAdr == ipAddress {
+			return &device
+		}
+	}
+	fmt.Printf("Could not find device %s in server\n", ipAddress)
+	return nil
 }
 
 func addChimeEntry(chimeName string) {
