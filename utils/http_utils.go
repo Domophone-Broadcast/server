@@ -1,8 +1,14 @@
 package utils
 
 import (
+	"bytes"
 	"fmt"
+	"io"
+	"io/ioutil"
+	"mime/multipart"
 	"net/http"
+	"os"
+	"path/filepath"
 	"time"
 )
 
@@ -24,4 +30,24 @@ func PingURL(url string) error {
 		return nil
 	}
 	return fmt.Errorf(resp.Status)
+}
+
+func UploadD1(filePath string, url string) error {
+	file, _ := os.Open(filePath)
+	defer file.Close()
+
+	body := &bytes.Buffer{}
+	writer := multipart.NewWriter(body)
+	part, _ := writer.CreateFormFile("data", filepath.Base(filePath))
+	io.Copy(part, file)
+	writer.Close()
+
+	resp, err := http.Post(url, writer.FormDataContentType(), body)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	respBody, _ := ioutil.ReadAll(resp.Body)
+	fmt.Println("Response: ", string(respBody))
+	return nil
 }
