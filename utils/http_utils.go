@@ -12,6 +12,8 @@ import (
 	"time"
 )
 
+var logger = NewLogger("UTILS")
+
 // Routes to use in http request to Domophone devices
 const (
 	// SelectAudio to play a specific audio file
@@ -48,6 +50,75 @@ func UploadD1(filePath string, url string) error {
 	}
 	defer resp.Body.Close()
 	respBody, _ := ioutil.ReadAll(resp.Body)
-	fmt.Println("Response: ", string(respBody))
+	logger.Info("Response: ", string(respBody))
 	return nil
+}
+
+var (
+	uploadDir  = Paths.ChimesDir
+	chimesFile = Paths.GetConfigPath("chimes.json")
+)
+
+func UploadChime(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	err := r.ParseMultipartForm(32 << 20)
+	if err != nil {
+		http.Error(w, "Error parsing form", http.StatusBadRequest)
+		return
+	}
+
+	file, handler, err := r.FormFile("chime")
+	if err != nil {
+		http.Error(w, "Error recup form", http.StatusBadRequest)
+		return
+	}
+	defer file.Close()
+
+	chimeName := r.FormValue("chime")
+	if chimeName == "" {
+		chimeName = handler.Filename
+	}
+
+	filePath := filepath.Join(uploadDir, handler.Filename)
+	dst, err := os.Create(filePath)
+	if err != nil {
+		http.Error(w, "Error creating file", http.StatusBadRequest)
+		return
+	}
+	defer dst.Close()
+
+	if _, err := io.Copy(dst, file); err != nil {
+		http.Error(w, "Error saving file", http.StatusBadRequest)
+		return
+	}
+
+	addChimeEntry(chimeName)
+}
+
+func DeleteChimeHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodDelete {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	name := r.URL.Query().Get("name")
+	if name == "" {
+		http.Error(w, "Parameter 'name' is required", http.StatusBadRequest)
+		return
+	}
+
+	err := os.Remove(Paths.GetChimePath(name))
+	if err != nil {
+		http.Error(w, "Error removing chime file", http.StatusBadRequest)
+	}
+
+	remChimeEntry(name)
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Deleted Chime " + name))
+	logger.Warn("Deleted Chime " + name)
 }

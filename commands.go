@@ -6,13 +6,13 @@ import (
 	"sync"
 )
 
-func (devices *Devices) playOnDevices(audioFile string) {
+func playOnDevices(devices *utils.Devices, audioFile string) {
 	for _, device := range devices.Devices {
 		go utils.PingURL("http://" + device.IpAdr + utils.SelectAudio + audioFile)
 	}
 }
 
-func (devices *Devices) uploadOnDevices(file string) {
+func uploadOnDevices(devices *utils.Devices, file string) {
 	var wg sync.WaitGroup
 	for _, device := range devices.Devices {
 		wg.Add(1)

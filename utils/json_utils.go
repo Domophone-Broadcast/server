@@ -1,11 +1,15 @@
-package main
+package utils
 
 import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
+	"path/filepath"
 )
+
+type Chimes map[string]string
 
 type DoorbellConfig struct {
 	Emitter      string `json:"emitter"`
@@ -26,7 +30,7 @@ type Devices struct {
 	Devices []Device `json:"devices"`
 }
 
-func generateServerDefaults() {
+func GenerateServerDefaults() {
 	paths := GetServerPaths()
 
 	if err := paths.CreateServerDirectories(); err != nil {
@@ -53,14 +57,14 @@ func generateServerDefaults() {
 	writeJSONFile(paths.GetConfigPath("chimes.json"), audioFiles)
 }
 
-func (devices *Devices) addNew(new Device) {
+func (devices *Devices) AddNew(new Device) {
 	devices.Devices = append(devices.Devices, new)
 
-	writeJSONFile(serverPaths.GetConfigPath("devices.json"), &devices.Devices)
+	writeJSONFile(Paths.GetConfigPath("devices.json"), &devices.Devices)
 	log.Printf("Added new device %s to server with IP %s", new.Name, new.IpAdr)
 }
 
-func addDeviceEntry(ipAddress string) {
+func AddDeviceEntry(ipAddress string) {
 	paths := GetServerPaths()
 	devicesFile := paths.GetConfigPath("devices.json")
 
@@ -75,10 +79,10 @@ func addDeviceEntry(ipAddress string) {
 	fmt.Printf("Added device %s to server\n", ipAddress)
 }
 
-func readDevicesConfig() Devices {
+func ReadDevicesConfig() Devices {
 	var devices []Device
 
-	data, err := os.ReadFile(serverPaths.GetConfigPath("devices.json"))
+	data, err := os.ReadFile(Paths.GetConfigPath("devices.json"))
 	if err != nil {
 		log.Printf("Error reading devices.json: %v\n", err)
 		return Devices{}
@@ -113,7 +117,18 @@ func addChimeEntry(chimeName string) {
 
 	chimes[chimeName] = "chimes/" + chimeName
 	writeJSONFile(chimesFile, chimes)
-	fmt.Printf("Added chime %s to server\n", chimeName)
+	logger.Success("Added chime %s to server\n", chimeName)
+}
+
+func remChimeEntry(chimeName string) {
+	chimesFiles := Paths.GetConfigPath("chimes.json")
+	chimes := make(map[string]string)
+	if data, err := os.ReadFile(chimesFiles); err == nil {
+		json.Unmarshal(data, &chimes)
+	}
+	delete(chimes, chimeName)
+	writeJSONFile(chimesFiles, chimes)
+	logger.Warn("Removed chimes %s from server\n config.", chimeName)
 }
 
 func writeJSONFile(path string, data interface{}) {
@@ -127,4 +142,25 @@ func writeJSONFile(path string, data interface{}) {
 		fmt.Printf("Error writing json: %v\n", err)
 		return
 	}
+}
+
+func GetChimes(w http.ResponseWriter, r *http.Request) {
+	data, err := os.ReadFile(filepath.Join(Paths.GetConfigPath("chimes.json")))
+	if err != nil {
+		http.Error(w, "Error reading chimes.json", http.StatusInternalServerError)
+		logger.Error("Error reading chimes.json: %v\n", err)
+		return
+	}
+
+	var chimes Chimes
+	if err := json.Unmarshal(data, &chimes); err != nil {
+		http.Error(w, "Error parsing chimes.json", http.StatusInternalServerError)
+		logger.Error("Error parsing chimes.json: %v\n", err)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+
+	w.Write(data)
 }

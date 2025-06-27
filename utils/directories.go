@@ -1,4 +1,4 @@
-package main
+package utils
 
 import (
 	"os"
@@ -9,6 +9,9 @@ import (
 // ServerPaths is the struct for the server directories.
 // BaseDir is the main directory
 // ConfigDir, ChimesDir, LogsDir and DataDir are the subfolders
+
+var Paths = GetServerPaths()
+
 type ServerPaths struct {
 	BaseDir     string
 	ConfigDir   string
@@ -68,6 +71,8 @@ func (sp ServerPaths) GetLogsPath(filename string) string {
 	return filepath.Join(sp.LogsDir, filename)
 }
 
+func (sp ServerPaths) GetChimeDirectory() string { return sp.ChimesDir }
+
 func (sp ServerPaths) CreateServerDirectories() error {
 	dirs := []string{
 		sp.BaseDir,
@@ -84,4 +89,9 @@ func (sp ServerPaths) CreateServerDirectories() error {
 		}
 	}
 	return nil
+}
+
+func FileExists(filename string) bool {
+	_, err := os.Stat(filename)
+	return err == nil || !os.IsNotExist(err)
 }
