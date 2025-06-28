@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"time"
 )
 
@@ -121,4 +122,24 @@ func DeleteChimeHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Deleted Chime " + name))
 	logger.Warn("Deleted Chime " + name)
+}
+
+func UpdateDoorbellSettings(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	emitter := r.URL.Query().Get("emitter")
+	chime := r.URL.Query().Get("chime")
+	group := r.URL.Query().Get("group")
+	defaultChime := r.URL.Query().Get("default")
+	defaultChime_b, _ := strconv.ParseBool(defaultChime)
+	led_color_s := r.URL.Query().Get("led_color")
+	led_color, _ := strconv.Atoi(led_color_s)
+
+	UpdateDoorbellJson(emitter, chime, group, defaultChime_b, led_color)
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Updated settings of doorbell feature"))
 }

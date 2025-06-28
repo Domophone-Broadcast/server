@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log"
 	"net/http"
 	"server/utils"
 )
@@ -31,8 +32,10 @@ func main() {
 	http.HandleFunc("/chimes", utils.GetChimes)
 	http.HandleFunc("/upload", utils.UploadChime)
 	http.HandleFunc("/delete-chime", utils.DeleteChimeHandler)
+	http.HandleFunc("/update-doorbell", utils.UpdateDoorbellSettings)
+	http.HandleFunc("/get-dconfig", utils.GetDoorbellConfig)
 
 	logger.Warn("Starting server at port 8080")
-	http.ListenAndServe(":8080", nil)
+	log.Fatal(http.ListenAndServe(":8080", nil))
 
 }

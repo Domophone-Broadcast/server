@@ -96,6 +96,28 @@ func ReadDevicesConfig() Devices {
 	return Devices{Devices: devices}
 }
 
+func UpdateDoorbellJson(emitterIP string, chime string, groups string, defaultChime bool, ledColor int) {
+	var config DoorbellConfig
+	data, err := os.ReadFile(Paths.GetConfigPath("doorbell.json"))
+	if err != nil {
+		log.Printf("Error reading doorbell.json: %v\n", err)
+		return
+	}
+	err = json.Unmarshal(data, &config)
+	if err != nil {
+		log.Printf("Error parsing doorbell.json: %v\n", err)
+		return
+	}
+
+	config.Emitter = emitterIP
+	config.Chime = chime
+	config.Group = groups
+	config.DefaultChime = defaultChime
+	config.LEDColor = ledColor
+
+	writeJSONFile(Paths.GetConfigPath("doorbell.json"), config)
+}
+
 func findDeviceByIP(ipAddress string, devices []Device) *Device {
 	for _, device := range devices {
 		if device.IpAdr == ipAddress {
@@ -162,5 +184,22 @@ func GetChimes(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 
+	w.Write(data)
+}
+
+func GetDoorbellConfig(w http.ResponseWriter, r *http.Request) {
+	data, err := os.ReadFile(filepath.Join(Paths.GetConfigPath("doorbell.json")))
+	if err != nil {
+		http.Error(w, "Error reading doorbell.json", http.StatusInternalServerError)
+	}
+
+	var config DoorbellConfig
+	if err := json.Unmarshal(data, &config); err != nil {
+		http.Error(w, "Error parsing doorbell.json", http.StatusInternalServerError)
+		logger.Error("Error parsing doorbell.json: %v\n", err)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Write(data)
 }
