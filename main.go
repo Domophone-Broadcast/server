@@ -1,19 +1,19 @@
 package main
 
 import (
-	"log"
 	"net/http"
+	"server/commands"
+	"server/models"
 	"server/utils"
 )
 
-var devices = utils.ReadDevicesConfig()
-
 // var logger = log.New(os.Stdout, "domophone: ", log.LstdFlags)
 var logger = utils.NewLogger("MAIN")
+var groups = models.ReadGroups()
 
 func main() {
 	//dirs := GetServerPaths()
-
+	var devices = models.ReadDevicesConfig()
 	if !utils.FileExists(utils.Paths.BaseDir) {
 		utils.GenerateServerDefaults()
 	}
@@ -34,8 +34,13 @@ func main() {
 	http.HandleFunc("/delete-chime", utils.DeleteChimeHandler)
 	http.HandleFunc("/update-doorbell", utils.UpdateDoorbellSettings)
 	http.HandleFunc("/get-dconfig", utils.GetDoorbellConfig)
-
+	http.HandleFunc("/play", commands.PlayHandler(&devices))
+	http.HandleFunc("/groups/name", groups.GetGroups)
 	logger.Warn("Starting server at port 8080")
-	log.Fatal(http.ListenAndServe(":8080", nil))
+	//groups.AddNew(models.Group{
+	//	Name:    "Group2",
+	//	Devices: []string{"Device3", "Device4", "Device5", "Device6"},
+	//})
+	logger.Success(http.ListenAndServe(":8080", nil))
 
 }

@@ -19,17 +19,6 @@ type DoorbellConfig struct {
 	LEDColor     int    `json:"led_color"`
 }
 
-type Device struct {
-	Volume string   `json:"volume"`
-	IpAdr  string   `json:"ip_adr"`
-	Name   string   `json:"name"`
-	Groups []string `json:"groups"`
-}
-
-type Devices struct {
-	Devices []Device `json:"devices"`
-}
-
 func GenerateServerDefaults() {
 	paths := GetServerPaths()
 
@@ -40,7 +29,10 @@ func GenerateServerDefaults() {
 	fmt.Printf("Server directories created !")
 
 	devices := []string{}
-	writeJSONFile(paths.GetConfigPath("devices.json"), &devices)
+	WriteJSONFile(paths.GetConfigPath("devices.json"), &devices)
+
+	groups := []string{}
+	WriteJSONFile(paths.GetConfigPath("groups.json"), &groups)
 
 	doorbell := DoorbellConfig{
 		Emitter:      "",
@@ -49,19 +41,12 @@ func GenerateServerDefaults() {
 		DefaultChime: true,
 		LEDColor:     0x00000,
 	}
-	writeJSONFile(paths.GetConfigPath("doorbell.json"), doorbell)
+	WriteJSONFile(paths.GetConfigPath("doorbell.json"), doorbell)
 
 	audioFiles := map[string]string{
 		"default.wav": "chimes/default.wav",
 	}
-	writeJSONFile(paths.GetConfigPath("chimes.json"), audioFiles)
-}
-
-func (devices *Devices) AddNew(new Device) {
-	devices.Devices = append(devices.Devices, new)
-
-	writeJSONFile(Paths.GetConfigPath("devices.json"), &devices.Devices)
-	log.Printf("Added new device %s to server with IP %s", new.Name, new.IpAdr)
+	WriteJSONFile(paths.GetConfigPath("chimes.json"), audioFiles)
 }
 
 func AddDeviceEntry(ipAddress string) {
@@ -74,26 +59,9 @@ func AddDeviceEntry(ipAddress string) {
 	}
 
 	devices = append(devices, ipAddress)
-	writeJSONFile(devicesFile, devices)
+	WriteJSONFile(devicesFile, devices)
 
 	fmt.Printf("Added device %s to server\n", ipAddress)
-}
-
-func ReadDevicesConfig() Devices {
-	var devices []Device
-
-	data, err := os.ReadFile(Paths.GetConfigPath("devices.json"))
-	if err != nil {
-		log.Printf("Error reading devices.json: %v\n", err)
-		return Devices{}
-	}
-	err = json.Unmarshal(data, &devices)
-	if err != nil {
-		log.Printf("Error parsing devices.json: %v\n", err)
-		return Devices{}
-	}
-
-	return Devices{Devices: devices}
 }
 
 func UpdateDoorbellJson(emitterIP string, chime string, groups string, defaultChime bool, ledColor int) {
@@ -115,17 +83,7 @@ func UpdateDoorbellJson(emitterIP string, chime string, groups string, defaultCh
 	config.DefaultChime = defaultChime
 	config.LEDColor = ledColor
 
-	writeJSONFile(Paths.GetConfigPath("doorbell.json"), config)
-}
-
-func findDeviceByIP(ipAddress string, devices []Device) *Device {
-	for _, device := range devices {
-		if device.IpAdr == ipAddress {
-			return &device
-		}
-	}
-	fmt.Printf("Could not find device %s in server\n", ipAddress)
-	return nil
+	WriteJSONFile(Paths.GetConfigPath("doorbell.json"), config)
 }
 
 func addChimeEntry(chimeName string) {
@@ -138,7 +96,7 @@ func addChimeEntry(chimeName string) {
 	}
 
 	chimes[chimeName] = "chimes/" + chimeName
-	writeJSONFile(chimesFile, chimes)
+	WriteJSONFile(chimesFile, chimes)
 	logger.Success("Added chime %s to server\n", chimeName)
 }
 
@@ -149,11 +107,11 @@ func remChimeEntry(chimeName string) {
 		json.Unmarshal(data, &chimes)
 	}
 	delete(chimes, chimeName)
-	writeJSONFile(chimesFiles, chimes)
+	WriteJSONFile(chimesFiles, chimes)
 	logger.Warn("Removed chimes %s from server\n config.", chimeName)
 }
 
-func writeJSONFile(path string, data interface{}) {
+func WriteJSONFile(path string, data interface{}) {
 	jsonData, err := json.MarshalIndent(data, "", "  ")
 	if err != nil {
 		fmt.Printf("Error marshalling json: %v\n", err)
