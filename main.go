@@ -35,12 +35,17 @@ func main() {
 	http.HandleFunc("/update-doorbell", utils.UpdateDoorbellSettings)
 	http.HandleFunc("/get-dconfig", utils.GetDoorbellConfig)
 	http.HandleFunc("/play", commands.PlayHandler(&devices))
-	http.HandleFunc("/groups/name", groups.GetGroups)
+	http.HandleFunc("/groups/name", groups.GetGroupsName)
+	http.HandleFunc("/groups", models.GetGroups)
+	http.HandleFunc("/devices", models.GetDevices)
+
 	logger.Warn("Starting server at port 8080")
+
 	//groups.AddNew(models.Group{
 	//	Name:    "Group2",
 	//	Devices: []string{"Device3", "Device4", "Device5", "Device6"},
 	//})
+
 	logger.Success(http.ListenAndServe(":8080", nil))
 
 }

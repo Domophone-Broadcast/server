@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"io/ioutil"
+	"log"
 	"mime/multipart"
 	"net/http"
 	"os"
@@ -98,6 +99,12 @@ func UploadChime(w http.ResponseWriter, r *http.Request) {
 	}
 
 	addChimeEntry(chimeName)
+	err = UploadD1(Paths.GetChimePath(chimeName), "http://192.168.0.129/upload")
+	if err != nil {
+		log.Printf("Error uploading chime: %v", err)
+		return
+	}
+
 }
 
 func DeleteChimeHandler(w http.ResponseWriter, r *http.Request) {

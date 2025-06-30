@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"server/utils"
 )
 
@@ -53,7 +54,7 @@ func ReadGroups() Groups {
 	return Groups{Groups: groups}
 }
 
-func (groups *Groups) GetGroups(w http.ResponseWriter, r *http.Request) {
+func (groups *Groups) GetGroupsName(w http.ResponseWriter, r *http.Request) {
 	names := make([]string, 0, len(groups.Groups))
 	for _, group := range groups.Groups {
 		names = append(names, group.Name)
@@ -64,4 +65,21 @@ func (groups *Groups) GetGroups(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+}
+
+func GetGroups(w http.ResponseWriter, r *http.Request) {
+	data, err := os.ReadFile(filepath.Join(utils.Paths.GetConfigPath("groups.json")))
+	if err != nil {
+		http.Error(w, "Error reading groups.json", http.StatusInternalServerError)
+	}
+
+	var groups []Group
+	if err := json.Unmarshal(data, &groups); err != nil {
+		http.Error(w, "Error parsing doorbell.json", http.StatusInternalServerError)
+		log.Println("Error parsing doorbell.json: %v\n", err)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	w.Write(data)
 }

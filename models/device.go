@@ -4,14 +4,17 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
+	"path/filepath"
 	"server/utils"
 )
 
 type Device struct {
-	Volume string   `json:"volume"`
-	IpAdr  string   `json:"ip_adr"`
-	Name   string   `json:"name"`
+	Volume string `json:"volume"`
+	IpAdr  string `json:"ip_adr"`
+	Name   string `json:"name"`
+	/* Type can be 'ls' for a loudspeaker device and 'ts' for a transmitter device */
 	Type   string   `json:"type"`
 	Groups []string `json:"groups"`
 }
@@ -52,4 +55,21 @@ func findDeviceByIP(ipAddress string, devices []Device) *Device {
 	}
 	fmt.Printf("Could not find device %s in server\n", ipAddress)
 	return nil
+}
+
+func GetDevices(w http.ResponseWriter, r *http.Request) {
+	data, err := os.ReadFile(filepath.Join(utils.Paths.GetConfigPath("devices.json")))
+	if err != nil {
+		http.Error(w, "Error reading devices.json", http.StatusInternalServerError)
+	}
+
+	var devices []Device
+	if err := json.Unmarshal(data, &devices); err != nil {
+		http.Error(w, "Error parsing doorbell.json", http.StatusInternalServerError)
+		log.Println("Error parsing doorbell.json: %v\n", err)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	w.Write(data)
 }
