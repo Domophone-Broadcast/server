@@ -105,6 +105,7 @@ func UploadChime(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	w.WriteHeader(http.StatusOK)
 }
 
 func DeleteChimeHandler(w http.ResponseWriter, r *http.Request) {
