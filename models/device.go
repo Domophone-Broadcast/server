@@ -47,7 +47,7 @@ func ReadDevicesConfig() Devices {
 	return Devices{Devices: devices}
 }
 
-func findDeviceByIP(ipAddress string, devices []Device) *Device {
+func FindDeviceByIP(ipAddress string, devices []Device) *Device {
 	for _, device := range devices {
 		if device.IpAdr == ipAddress {
 			return &device
@@ -56,6 +56,43 @@ func findDeviceByIP(ipAddress string, devices []Device) *Device {
 	fmt.Printf("Could not find device %s in server\n", ipAddress)
 	return nil
 }
+
+func (devices *Devices) FindDevicesByType() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		deviceType := r.URL.Query().Get("type")
+		if deviceType == "" {
+			http.Error(w, "missing 'type' query param", http.StatusBadRequest)
+			return
+		}
+
+		var devicesByType []Device
+		for _, device := range devices.Devices {
+			if device.Type == deviceType {
+				devicesByType = append(devicesByType, device)
+			}
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(devicesByType); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	}
+}
+
+//func PlayHandler(devices *models.Devices) http.HandlerFunc {
+//	return func(w http.ResponseWriter, r *http.Request) {
+//		audioFile := r.URL.Query().Get("file")
+//		if audioFile == "" {
+//			http.Error(w, "missing 'file' query param", http.StatusBadRequest)
+//			return
+//		}
+//
+//		PlayOnDevices(devices, audioFile)
+//		w.WriteHeader(http.StatusOK)
+//		w.Write([]byte("Playing on all devices"))
+//	}
+//}
 
 func GetDevices(w http.ResponseWriter, r *http.Request) {
 	data, err := os.ReadFile(filepath.Join(utils.Paths.GetConfigPath("devices.json")))
