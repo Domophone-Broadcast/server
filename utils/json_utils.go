@@ -16,7 +16,7 @@ type DoorbellConfig struct {
 	Chime        string `json:"chime"`
 	Group        string `json:"group"`
 	DefaultChime bool   `json:"default_chime"`
-	LEDColor     int    `json:"led_color"`
+	LEDColor     string `json:"led_color"`
 }
 
 func GenerateServerDefaults() {
@@ -39,7 +39,7 @@ func GenerateServerDefaults() {
 		Chime:        "default.wav",
 		Group:        "default",
 		DefaultChime: true,
-		LEDColor:     0x00000,
+		LEDColor:     "#FFFFF",
 	}
 	WriteJSONFile(paths.GetConfigPath("doorbell.json"), doorbell)
 
@@ -64,7 +64,7 @@ func AddDeviceEntry(ipAddress string) {
 	fmt.Printf("Added device %s to server\n", ipAddress)
 }
 
-func UpdateDoorbellJson(emitterIP string, chime string, groups string, defaultChime bool, ledColor int) {
+func UpdateDoorbellJson(emitterIP string, chime string, groups string, defaultChime bool, ledColor string) {
 	var config DoorbellConfig
 	data, err := os.ReadFile(Paths.GetConfigPath("doorbell.json"))
 	if err != nil {

@@ -133,7 +133,7 @@ func DeleteChimeHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func UpdateDoorbellSettings(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
+	if r.Method != http.MethodPatch {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
@@ -143,11 +143,12 @@ func UpdateDoorbellSettings(w http.ResponseWriter, r *http.Request) {
 	group := r.URL.Query().Get("group")
 	defaultChime := r.URL.Query().Get("default")
 	defaultChime_b, _ := strconv.ParseBool(defaultChime)
-	led_color_s := r.URL.Query().Get("led_color")
-	led_color, _ := strconv.Atoi(led_color_s)
+	ledColor := r.URL.Query().Get("ledcolor")
 
-	UpdateDoorbellJson(emitter, chime, group, defaultChime_b, led_color)
+	UpdateDoorbellJson(emitter, chime, group, defaultChime_b, ledColor)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Updated settings of doorbell feature"))
+
+	logger.Warn("#", ledColor)
 }
