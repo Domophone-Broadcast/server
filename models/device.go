@@ -3,6 +3,7 @@ package models
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -23,11 +24,53 @@ type Devices struct {
 	Devices []Device `json:"devices"`
 }
 
-func (devices *Devices) AddNew(new Device) {
-	devices.Devices = append(devices.Devices, new)
+func (device *Device) isExist(devices *Devices) bool {
+	for _, d := range devices.Devices {
+		if d.IpAdr == device.IpAdr {
+			return true
+		} else if d.Name == device.Name {
+			return true
+		}
+	}
+	return false
+}
+
+func (devices *Devices) AddNew(w http.ResponseWriter, r *http.Request) {
+
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "Error reading body", http.StatusBadRequest)
+		return
+	}
+	defer r.Body.Close()
+
+	var device Device
+
+	device.Volume = "1.0"
+	device.Groups = []string{}
+
+	err = json.Unmarshal(body, &device)
+	if err != nil {
+		http.Error(w, "Error parsing body", http.StatusBadRequest)
+		return
+	}
+
+	if device.isExist(devices) {
+		http.Error(w, "Device already exists", http.StatusBadRequest)
+		return
+	}
+
+	devices.Devices = append(devices.Devices, device)
 
 	utils.WriteJSONFile(utils.Paths.GetConfigPath("devices.json"), &devices.Devices)
-	log.Printf("Added new device %s to server with IP %s", new.Name, new.IpAdr)
+	log.Printf("Added new device %s to server with IP %s", device.Name, device.IpAdr)
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func ReadDevicesConfig() Devices {

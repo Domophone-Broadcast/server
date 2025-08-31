@@ -32,15 +32,20 @@ func main() {
 	http.HandleFunc("/chimes", utils.GetChimes)
 	http.HandleFunc("/upload", utils.UploadChime)
 	http.HandleFunc("/delete-chime", utils.DeleteChimeHandler)
+
 	http.HandleFunc("/update-doorbell", models.UpdateDoorbellSettings)
 	http.HandleFunc("/get-dconfig", utils.GetDoorbellConfig)
+
 	http.HandleFunc("/play", commands.PlayHandler(&devices))
+
 	http.HandleFunc("/groups/name", groups.GetGroupsName)
 	http.HandleFunc("/groups", models.GetGroups)
+
 	http.HandleFunc("/devices", models.GetDevices)
 	http.HandleFunc("/devices/type", devices.FindDevicesByType())
+	http.HandleFunc("/devices/register", devices.AddNew)
 
-	logger.Warn("Starting server at port http://localhost:8080")
+	logger.Warn("Starting server at port https://localhost:8080")
 
 	//groups.AddNew(models.Group{
 	//	Name:    "Group2",
