@@ -46,13 +46,13 @@ func main() {
 	http.HandleFunc("/devices/type", devices.FindDevicesByType())
 	http.HandleFunc("/devices/register", devices.AddNew)
 
-	logger.Warn("Starting server at port https://localhost:8080")
+	logger.Warn("Starting server at port http://localhost:8080")
 
 	//groups.AddNew(models.Group{
 	//	Name:    "Group2",
 	//	Devices: []string{"Device3", "Device4", "Device5", "Device6"},
 	//})
 
-	logger.Success(http.ListenAndServeTLS(":8080", "localhost+2.pem", "localhost+2-key.pem", nil))
+	logger.Success(http.ListenAndServe(":8080", nil))
 
 }
