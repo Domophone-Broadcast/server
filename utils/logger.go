@@ -20,6 +20,7 @@ type Logger struct {
 	errorLogger   *log.Logger
 }
 
+// NewLogger creates a new logger with a specified prefix
 func NewLogger(prefix string) *Logger {
 	return &Logger{
 		infoLogger:    log.New(os.Stdout, "["+prefix+"] "+ColorBlue+"[INFO] "+ColorReset, log.LstdFlags),

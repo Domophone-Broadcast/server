@@ -36,7 +36,8 @@ func main() {
 	http.HandleFunc("/update-doorbell", models.UpdateDoorbellSettings)
 	http.HandleFunc("/get-dconfig", utils.GetDoorbellConfig)
 
-	http.HandleFunc("/play", commands.PlayHandler(&devices))
+	http.HandleFunc("/play", commands.PlayHandler(&devices, true))
+	http.HandleFunc("/play-default", commands.PlayHandler(&devices, false))
 
 	http.HandleFunc("/groups/name", groups.GetGroupsName)
 	http.HandleFunc("/groups", models.GetGroups)

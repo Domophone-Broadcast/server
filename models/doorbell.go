@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"server/utils"
 )
 
@@ -48,4 +50,20 @@ func UpdateDoorbellSettings(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Updated settings of doorbell feature"))
+}
+
+func LoadDoorbellConfig() Doorbell {
+	Paths := utils.GetServerPaths()
+	logger := utils.NewLogger("DOORBELL")
+	data, err := os.ReadFile(filepath.Join(Paths.GetConfigPath("doorbell.json")))
+	if err != nil {
+		logger.Error("Error reading doorbell.json: %v\n", err)
+	}
+
+	var config Doorbell
+	if err := json.Unmarshal(data, &config); err != nil {
+		logger.Error("Error parsing doorbell.json: %v\n", err)
+	}
+
+	return config
 }
