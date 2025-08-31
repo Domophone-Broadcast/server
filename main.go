@@ -32,7 +32,7 @@ func main() {
 	http.HandleFunc("/chimes", utils.GetChimes)
 	http.HandleFunc("/upload", utils.UploadChime)
 	http.HandleFunc("/delete-chime", utils.DeleteChimeHandler)
-	http.HandleFunc("/update-doorbell", utils.UpdateDoorbellSettings)
+	http.HandleFunc("/update-doorbell", models.UpdateDoorbellSettings)
 	http.HandleFunc("/get-dconfig", utils.GetDoorbellConfig)
 	http.HandleFunc("/play", commands.PlayHandler(&devices))
 	http.HandleFunc("/groups/name", groups.GetGroupsName)
@@ -47,6 +47,6 @@ func main() {
 	//	Devices: []string{"Device3", "Device4", "Device5", "Device6"},
 	//})
 
-	logger.Success(http.ListenAndServe(":8080", nil))
+	logger.Success(http.ListenAndServeTLS(":8080", "localhost+2.pem", "localhost+2-key.pem", nil))
 
 }

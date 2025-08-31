@@ -132,6 +132,7 @@ func DeleteChimeHandler(w http.ResponseWriter, r *http.Request) {
 	logger.Warn("Deleted Chime " + name)
 }
 
+// UpdateDoorbellSettings is Deprecated, use models.UpdateDoorbellSettings instead.
 func UpdateDoorbellSettings(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPatch {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
