@@ -11,7 +11,8 @@ import (
 )
 
 type Group struct {
-	Name    string   `json:"name"`
+	Name string `json:"name"`
+	//Tab of devices as an IP Adr
 	Devices []string `json:"devices"`
 }
 

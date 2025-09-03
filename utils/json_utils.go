@@ -47,6 +47,7 @@ func GenerateServerDefaults() {
 		"default.wav": "chimes/default.wav",
 	}
 	WriteJSONFile(paths.GetConfigPath("chimes.json"), audioFiles)
+	WriteJSONFile(paths.GetDataPath("alarms.json"), []string{})
 }
 
 func AddDeviceEntry(ipAddress string) {

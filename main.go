@@ -5,15 +5,45 @@ import (
 	"server/commands"
 	"server/models"
 	"server/utils"
+	"time"
 )
 
 // var logger = log.New(os.Stdout, "domophone: ", log.LstdFlags)
 var logger = utils.NewLogger("MAIN")
 var groups = models.ReadGroups()
+var alarms = models.ReadAlarms()
+var devices = models.ReadDevicesConfig()
+
+func checkAlarms(alarms *models.Alarms) {
+	now := time.Now()
+	hour, min := now.Hour(), now.Minute()
+	weekday := int(now.Weekday())
+
+	for _, alarm := range alarms.Alarms {
+		if alarm.Hour == hour && alarm.Min == min {
+			for _, day := range alarm.Weekdays {
+				if day == weekday {
+					commands.PlayHandler(&devices, false)
+				}
+			}
+		}
+	}
+}
+
+func startAlarmChecker(alarms *models.Alarms) {
+	go func() {
+		for {
+			now := time.Now()
+			nextMinute := now.Truncate(time.Minute).Add(time.Minute)
+			time.Sleep(nextMinute.Sub(now))
+
+			checkAlarms(alarms)
+		}
+	}()
+}
 
 func main() {
 	//dirs := GetServerPaths()
-	var devices = models.ReadDevicesConfig()
 	if !utils.FileExists(utils.Paths.BaseDir) {
 		utils.GenerateServerDefaults()
 	}
@@ -28,6 +58,8 @@ func main() {
 	//}
 	//
 	//devices.AddNew(newD)
+
+	utils.WriteJSONFile(utils.Paths.GetDataPath("alarms.json"), []string{})
 
 	http.HandleFunc("/chimes", utils.GetChimes)
 	http.HandleFunc("/upload", utils.UploadChime)
@@ -45,6 +77,9 @@ func main() {
 	http.HandleFunc("/devices", models.GetDevices)
 	http.HandleFunc("/devices/type", devices.FindDevicesByType())
 	http.HandleFunc("/devices/register", devices.AddNew)
+
+	http.HandleFunc("/alarms", nil)
+	http.HandleFunc("/alarms/add", alarms.AddNew)
 
 	logger.Warn("Starting server at port http://localhost:8080")
 
