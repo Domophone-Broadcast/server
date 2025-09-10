@@ -6,9 +6,7 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"server/commands"
 	"server/utils"
-	"time"
 )
 
 type Alarm struct {
@@ -16,6 +14,7 @@ type Alarm struct {
 	Hour     int    `json:"hour"`
 	Min      int    `json:"min"`
 	Weekdays []int  `json:"weekdays"`
+	Chime    any    `json:"chime"`
 }
 
 type Alarms struct {
@@ -53,19 +52,19 @@ func (alarms *Alarms) AddNew(w http.ResponseWriter, r *http.Request) {
 
 func (alarms *Alarms) Remove(name string) {}
 
-func ReadAlarms() Alarms {
+func ReadAlarms() *Alarms {
 	var alarms []Alarm
 
 	data, err := os.ReadFile(utils.Paths.GetConfigPath("groups.json"))
 	if err != nil {
 		log.Printf("Error reading groups.json: %v\n", err)
-		return Alarms{}
+		return &Alarms{}
 	}
 	err = json.Unmarshal(data, &alarms)
 	if err != nil {
 		log.Printf("Error reading groups.json: %v\n", err)
-		return Alarms{}
+		return &Alarms{}
 	}
 
-	return Alarms{Alarms: alarms}
+	return &Alarms{Alarms: alarms}
 }

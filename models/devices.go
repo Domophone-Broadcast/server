@@ -1,16 +1,15 @@
-package commands
+package models
 
 import (
 	"fmt"
 	"net/http"
-	"server/models"
 	"server/utils"
 	"sync"
 )
 
 var logger = utils.NewLogger("COMMANDS")
 
-func uploadOnDevices(devices *models.Devices, file string) {
+func uploadOnDevices(devices *Devices, file string) {
 	var wg sync.WaitGroup
 	for _, device := range devices.Devices {
 		wg.Add(1)
@@ -25,7 +24,7 @@ func uploadOnDevices(devices *models.Devices, file string) {
 	wg.Wait()
 }
 
-func PlayOnDevices(devices *models.Devices, audioFile string) {
+func PlayOnDevices(devices *Devices, audioFile string) {
 	for _, device := range devices.Devices {
 		logger.Success("Requested ", "http://"+device.IpAdr+utils.SelectAudio+audioFile)
 		go utils.PingURL("http://" + device.IpAdr + utils.SelectAudio + audioFile)
@@ -33,8 +32,8 @@ func PlayOnDevices(devices *models.Devices, audioFile string) {
 	return
 }
 
-func PlayOnDevicesWithDefaultAudio(devices *models.Devices) {
-	var dConfig = models.LoadDoorbellConfig()
+func PlayOnDevicesWithDefaultAudio(devices *Devices) {
+	var dConfig = LoadDoorbellConfig()
 	for _, device := range devices.Devices {
 		logger.Success("Requested ", "http://"+device.IpAdr+utils.SelectAudio+dConfig.Chime)
 		go utils.PingURL("http://" + device.IpAdr + utils.SelectAudio + dConfig.Chime)
@@ -44,7 +43,7 @@ func PlayOnDevicesWithDefaultAudio(devices *models.Devices) {
 
 // PlayHandler handles requests to play audio on loudspeakers.
 // SpecifyChime indicates whether the chime to be played will be specified in the request or if the default one will be used.
-func PlayHandler(devices *models.Devices, specifyChime bool) http.HandlerFunc {
+func PlayHandler(devices *Devices, specifyChime bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -60,7 +59,7 @@ func PlayHandler(devices *models.Devices, specifyChime bool) http.HandlerFunc {
 		if specifyChime {
 			PlayOnDevices(devices, audioFile)
 		} else {
-			PlayOnDevicesWithDefaultAudio(devices)
+			PlayOnDevices(devices, "summerson.wav")
 		}
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte("Playing on all devices"))

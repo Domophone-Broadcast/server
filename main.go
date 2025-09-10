@@ -1,8 +1,8 @@
 package main
 
 import (
+	"log"
 	"net/http"
-	"server/commands"
 	"server/models"
 	"server/utils"
 	"time"
@@ -19,11 +19,18 @@ func checkAlarms(alarms *models.Alarms) {
 	hour, min := now.Hour(), now.Minute()
 	weekday := int(now.Weekday())
 
+	log.Printf("Check at %02d:%02d (day %d) - %d alarms loaded", hour, min, weekday, len(alarms.Alarms))
+
 	for _, alarm := range alarms.Alarms {
 		if alarm.Hour == hour && alarm.Min == min {
 			for _, day := range alarm.Weekdays {
 				if day == weekday {
-					commands.PlayHandler(&devices, false)
+					log.Printf("Playing: %s", alarm.Name)
+					if alarm.Chime != nil {
+						models.PlayOnDevices(&devices, alarm.Chime.(string))
+					}
+					models.PlayOnDevicesWithDefaultAudio(&devices)
+					break
 				}
 			}
 		}
@@ -48,6 +55,8 @@ func main() {
 		utils.GenerateServerDefaults()
 	}
 
+	startAlarmChecker(alarms)
+
 	//utils.AddDeviceEntry("192.168.0.100")
 	//
 	//newD := utils.Device{
@@ -68,8 +77,8 @@ func main() {
 	http.HandleFunc("/update-doorbell", models.UpdateDoorbellSettings)
 	http.HandleFunc("/get-dconfig", utils.GetDoorbellConfig)
 
-	http.HandleFunc("/play", commands.PlayHandler(&devices, true))
-	http.HandleFunc("/play-default", commands.PlayHandler(&devices, false))
+	http.HandleFunc("/play", models.PlayHandler(&devices, true))
+	http.HandleFunc("/play-default", models.PlayHandler(&devices, false))
 
 	http.HandleFunc("/groups/name", groups.GetGroupsName)
 	http.HandleFunc("/groups", models.GetGroups)
@@ -78,7 +87,7 @@ func main() {
 	http.HandleFunc("/devices/type", devices.FindDevicesByType())
 	http.HandleFunc("/devices/register", devices.AddNew)
 
-	http.HandleFunc("/alarms", nil)
+	//http.HandleFunc("/alarms", nil)
 	http.HandleFunc("/alarms/add", alarms.AddNew)
 
 	logger.Warn("Starting server at port http://localhost:8080")
