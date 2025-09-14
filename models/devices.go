@@ -7,8 +7,6 @@ import (
 	"sync"
 )
 
-var logger = utils.NewLogger("COMMANDS")
-
 func uploadOnDevices(devices *Devices, file string) {
 	var wg sync.WaitGroup
 	for _, device := range devices.Devices {

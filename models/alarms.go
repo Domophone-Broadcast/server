@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"server/utils"
+	"time"
 )
 
 type Alarm struct {
@@ -14,7 +15,7 @@ type Alarm struct {
 	Hour     int    `json:"hour"`
 	Min      int    `json:"min"`
 	Weekdays []int  `json:"weekdays"`
-	Chime    any    `json:"chime"`
+	Chime    string `json:"chime"`
 }
 
 type Alarms struct {
@@ -67,4 +68,41 @@ func ReadAlarms() *Alarms {
 	}
 
 	return &Alarms{Alarms: alarms}
+}
+
+func checkAlarms(alarms *Alarms, devices *Devices) {
+	now := time.Now()
+	hour, min := now.Hour(), now.Minute()
+	weekday := int(now.Weekday())
+
+	tickerLogger.Infof("Check at %02d:%02d (day %d) - %d alarms loaded", hour, min, weekday, len(alarms.Alarms))
+
+	for _, alarm := range alarms.Alarms {
+		if alarm.Hour == hour && alarm.Min == min {
+			for _, day := range alarm.Weekdays {
+				if day == weekday {
+					logger.Success("Playing: %s", alarm.Name)
+					if alarm.Chime != "" {
+						PlayOnDevices(devices, alarm.Chime)
+					}
+					PlayOnDevicesWithDefaultAudio(devices)
+					break
+				}
+			}
+		}
+	}
+}
+
+func StartAlarmChecker(alarms *Alarms, devices *Devices) {
+	logger.Info("Starting alarm checker...")
+	go func() {
+		now := time.Now()
+		nextMinute := now.Truncate(time.Minute).Add(time.Minute)
+		time.Sleep(nextMinute.Sub(now))
+		ticker := time.NewTicker(1 * time.Minute)
+		defer ticker.Stop()
+		for range ticker.C {
+			checkAlarms(alarms, devices)
+		}
+	}()
 }

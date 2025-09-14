@@ -30,6 +30,26 @@ func NewLogger(prefix string) *Logger {
 	}
 }
 
+// Infof logs a message with formatting
+func (l *Logger) Infof(format string, v ...any) {
+	l.infoLogger.Printf(format+"\n", v...)
+}
+
+// Successf logs a success message with formatting
+func (l *Logger) Successf(format string, v ...any) {
+	l.successLogger.Printf(format+"\n", v...)
+}
+
+// Warnf logs a warning message with formatting
+func (l *Logger) Warnf(format string, v ...any) {
+	l.warnLogger.Printf(format+"\n", v...)
+}
+
+// Errorf logs an error message with formatting
+func (l *Logger) Errorf(format string, v ...any) {
+	l.errorLogger.Printf(format+"\n", v...)
+}
+
 func (l *Logger) Info(v ...any) {
 	l.infoLogger.Println(v...)
 }

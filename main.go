@@ -1,11 +1,9 @@
 package main
 
 import (
-	"log"
 	"net/http"
 	"server/models"
 	"server/utils"
-	"time"
 )
 
 // var logger = log.New(os.Stdout, "domophone: ", log.LstdFlags)
@@ -14,48 +12,14 @@ var groups = models.ReadGroups()
 var alarms = models.ReadAlarms()
 var devices = models.ReadDevicesConfig()
 
-func checkAlarms(alarms *models.Alarms) {
-	now := time.Now()
-	hour, min := now.Hour(), now.Minute()
-	weekday := int(now.Weekday())
-
-	log.Printf("Check at %02d:%02d (day %d) - %d alarms loaded", hour, min, weekday, len(alarms.Alarms))
-
-	for _, alarm := range alarms.Alarms {
-		if alarm.Hour == hour && alarm.Min == min {
-			for _, day := range alarm.Weekdays {
-				if day == weekday {
-					log.Printf("Playing: %s", alarm.Name)
-					if alarm.Chime != nil {
-						models.PlayOnDevices(&devices, alarm.Chime.(string))
-					}
-					models.PlayOnDevicesWithDefaultAudio(&devices)
-					break
-				}
-			}
-		}
-	}
-}
-
-func startAlarmChecker(alarms *models.Alarms) {
-	go func() {
-		for {
-			now := time.Now()
-			nextMinute := now.Truncate(time.Minute).Add(time.Minute)
-			time.Sleep(nextMinute.Sub(now))
-
-			checkAlarms(alarms)
-		}
-	}()
-}
-
 func main() {
 	//dirs := GetServerPaths()
 	if !utils.FileExists(utils.Paths.BaseDir) {
 		utils.GenerateServerDefaults()
 	}
 
-	startAlarmChecker(alarms)
+	models.StartAlarmChecker(alarms, &devices)
+	logger.Info("Loaded alarms: ", len(alarms.Alarms))
 
 	//utils.AddDeviceEntry("192.168.0.100")
 	//
