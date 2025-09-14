@@ -65,7 +65,7 @@ func AddDeviceEntry(ipAddress string) {
 	fmt.Printf("Added device %s to server\n", ipAddress)
 }
 
-func UpdateDoorbellJson(emitterIP string, chime string, groups string, defaultChime bool, ledColor string) {
+func UpdateDoorbellJson(chime string, groups string, defaultChime bool, ledColor string) {
 	var config DoorbellConfig
 	data, err := os.ReadFile(Paths.GetConfigPath("doorbell.json"))
 	if err != nil {
@@ -78,7 +78,6 @@ func UpdateDoorbellJson(emitterIP string, chime string, groups string, defaultCh
 		return
 	}
 
-	config.Emitter = emitterIP
 	config.Chime = chime
 	config.Group = groups
 	config.DefaultChime = defaultChime

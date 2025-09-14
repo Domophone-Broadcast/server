@@ -19,7 +19,6 @@ ledColor := r.URL.Query().Get("ledcolor")
 */
 
 type Doorbell struct {
-	Emitter      string `json:"emitter"`
 	Chime        string `json:"chime"`
 	Group        string `json:"group"`
 	DefaultChime bool   `json:"default_chime"`
@@ -46,7 +45,7 @@ func UpdateDoorbellSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	utils.UpdateDoorbellJson(doorbell.Emitter, doorbell.Chime, doorbell.Group, doorbell.DefaultChime, doorbell.LEDColor)
+	utils.UpdateDoorbellJson(doorbell.Chime, doorbell.Group, doorbell.DefaultChime, doorbell.LEDColor)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Updated settings of doorbell feature"))
