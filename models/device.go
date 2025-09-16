@@ -138,7 +138,7 @@ func (devices *Devices) FindDevicesByType() http.HandlerFunc {
 //}
 
 func GetDevices(w http.ResponseWriter, r *http.Request) {
-	data, err := os.ReadFile(filepath.Join(utils.Paths.GetConfigPath("devices.json")))
+	data, err := os.ReadFile(filepath.Join(utils.Paths.GetConfigPath(DevicesFile)))
 	if err != nil {
 		http.Error(w, "Error reading devices.json", http.StatusInternalServerError)
 	}

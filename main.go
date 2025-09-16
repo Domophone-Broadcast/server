@@ -51,8 +51,9 @@ func main() {
 	http.HandleFunc("/devices/type", devices.FindDevicesByType())
 	http.HandleFunc("/devices/register", devices.AddNew)
 
-	//http.HandleFunc("/alarms", nil)
+	http.HandleFunc("/alarms", models.GetAlarms)
 	http.HandleFunc("/alarms/add", alarms.AddNew)
+	//http.Handle("/alarms/rem", nil)
 
 	logger.Warn("Starting server at port http://localhost:8080")
 

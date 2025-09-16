@@ -56,12 +56,12 @@ func LoadDoorbellConfig() Doorbell {
 	logger := utils.NewLogger("DOORBELL")
 	data, err := os.ReadFile(filepath.Join(Paths.GetConfigPath("doorbell.json")))
 	if err != nil {
-		logger.Error("Error reading doorbell.json: %v\n", err)
+		logger.Errorf("Error reading doorbell.json: %v\n", err)
 	}
 
 	var config Doorbell
 	if err := json.Unmarshal(data, &config); err != nil {
-		logger.Error("Error parsing doorbell.json: %v\n", err)
+		logger.Errorf("Error parsing doorbell.json: %v\n", err)
 	}
 
 	return config
