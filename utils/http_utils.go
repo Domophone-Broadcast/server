@@ -62,50 +62,54 @@ var (
 )
 
 func UploadChime(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
+	go func() {
+		if r.Method != http.MethodPost {
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
 
-	err := r.ParseMultipartForm(32 << 20)
-	if err != nil {
-		http.Error(w, "Error parsing form", http.StatusBadRequest)
-		return
-	}
+		logger.Info("Start uploading chime on devices and server.")
 
-	file, handler, err := r.FormFile("chime")
-	if err != nil {
-		http.Error(w, "Error recup form", http.StatusBadRequest)
-		return
-	}
-	defer file.Close()
+		err := r.ParseMultipartForm(32 << 20)
+		if err != nil {
+			http.Error(w, "Error parsing form", http.StatusBadRequest)
+			return
+		}
 
-	chimeName := r.FormValue("chime")
-	if chimeName == "" {
-		chimeName = handler.Filename
-	}
+		file, handler, err := r.FormFile("chime")
+		if err != nil {
+			http.Error(w, "Error recup form", http.StatusBadRequest)
+			return
+		}
+		defer file.Close()
 
-	filePath := filepath.Join(uploadDir, handler.Filename)
-	dst, err := os.Create(filePath)
-	if err != nil {
-		http.Error(w, "Error creating file", http.StatusBadRequest)
-		return
-	}
-	defer dst.Close()
+		chimeName := r.FormValue("chime")
+		if chimeName == "" {
+			chimeName = handler.Filename
+		}
 
-	if _, err := io.Copy(dst, file); err != nil {
-		http.Error(w, "Error saving file", http.StatusBadRequest)
-		return
-	}
+		filePath := filepath.Join(uploadDir, handler.Filename)
+		dst, err := os.Create(filePath)
+		if err != nil {
+			http.Error(w, "Error creating file", http.StatusBadRequest)
+			return
+		}
+		defer dst.Close()
 
-	addChimeEntry(chimeName)
-	err = UploadD1(Paths.GetChimePath(chimeName), "http://192.168.0.129/upload")
-	if err != nil {
-		log.Printf("Error uploading chime: %v", err)
-		return
-	}
+		if _, err := io.Copy(dst, file); err != nil {
+			http.Error(w, "Error saving file", http.StatusBadRequest)
+			return
+		}
 
-	w.WriteHeader(http.StatusOK)
+		addChimeEntry(chimeName)
+		err = UploadD1(Paths.GetChimePath(chimeName), "http://192.168.0.129/upload")
+		if err != nil {
+			log.Printf("Error uploading chime: %v", err)
+			return
+		}
+
+		w.WriteHeader(http.StatusOK)
+	}()
 }
 
 func DeleteChimeHandler(w http.ResponseWriter, r *http.Request) {
@@ -121,6 +125,9 @@ func DeleteChimeHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	err := os.Remove(Paths.GetChimePath(name))
+	go func() {
+		//Start remove on each device
+	}()
 	if err != nil {
 		http.Error(w, "Error removing chime file", http.StatusBadRequest)
 	}
@@ -139,14 +146,13 @@ func UpdateDoorbellSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	emitter := r.URL.Query().Get("emitter")
 	chime := r.URL.Query().Get("chime")
 	group := r.URL.Query().Get("group")
 	defaultChime := r.URL.Query().Get("default")
 	defaultChime_b, _ := strconv.ParseBool(defaultChime)
 	ledColor := r.URL.Query().Get("ledcolor")
 
-	UpdateDoorbellJson(emitter, chime, group, defaultChime_b, ledColor)
+	UpdateDoorbellJson(chime, group, defaultChime_b, ledColor)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Updated settings of doorbell feature"))

@@ -19,7 +19,7 @@ func main() {
 	}
 
 	models.StartAlarmChecker(alarms, &devices)
-	logger.Info("Loaded alarms: ", len(alarms.Alarms))
+	logger.Info("Loaded alarms:", len(alarms.Alarms))
 
 	//utils.AddDeviceEntry("192.168.0.100")
 	//
@@ -32,7 +32,7 @@ func main() {
 	//
 	//devices.AddNew(newD)
 
-	utils.WriteJSONFile(utils.Paths.GetDataPath("alarms.json"), []string{})
+	//utils.WriteJSONFile(utils.Paths.GetDataPath("alarms.json"), []string{})
 
 	http.HandleFunc("/chimes", utils.GetChimes)
 	http.HandleFunc("/upload", utils.UploadChime)

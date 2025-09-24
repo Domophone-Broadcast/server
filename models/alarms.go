@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"server/utils"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 type Alarm struct {
@@ -17,6 +19,7 @@ type Alarm struct {
 	Min      int    `json:"min"`
 	Weekdays []int  `json:"weekdays"`
 	Chime    string `json:"chime"`
+	ID       string `json:"id"`
 }
 
 type Alarms struct {
@@ -43,6 +46,7 @@ func (alarms *Alarms) AddNew(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error parsing body", http.StatusBadRequest)
 		return
 	}
+	alarm.ID = uuid.New().String()
 
 	alarms.Alarms = append(alarms.Alarms, alarm)
 
@@ -50,6 +54,7 @@ func (alarms *Alarms) AddNew(w http.ResponseWriter, r *http.Request) {
 	log.Printf("Added alarm %s to server with time : %s:%s", alarm.Name, alarm.Hour, alarm.Min)
 
 	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("New alarm added to server"))
 }
 
 func (alarms *Alarms) Remove(name string) {}
@@ -57,14 +62,14 @@ func (alarms *Alarms) Remove(name string) {}
 func ReadAlarms() *Alarms {
 	var alarms []Alarm
 
-	data, err := os.ReadFile(utils.Paths.GetConfigPath("groups.json"))
+	data, err := os.ReadFile(utils.Paths.GetDataPath(AlarmsFile))
 	if err != nil {
-		log.Printf("Error reading groups.json: %v\n", err)
+		log.Printf("Error reading alarm.json: %v\n", err)
 		return &Alarms{}
 	}
 	err = json.Unmarshal(data, &alarms)
 	if err != nil {
-		log.Printf("Error reading groups.json: %v\n", err)
+		log.Printf("Error reading alarm.json: %v\n", err)
 		return &Alarms{}
 	}
 
