@@ -22,6 +22,15 @@ type Alarm struct {
 	ID       string `json:"id"`
 }
 
+type BellFeatureConfig struct {
+	Chime     string `json:"chime"`
+	IsEnabled bool   `json:"isEnabled"`
+	//Broadcasting group
+	Group string `json:"group"`
+	//If the default chime of each device will be played
+	DefaultChime bool `json:"defaultChime"`
+}
+
 type Alarms struct {
 	Alarms []Alarm `json:"alarms"`
 }

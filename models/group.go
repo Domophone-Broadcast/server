@@ -8,12 +8,15 @@ import (
 	"os"
 	"path/filepath"
 	"server/utils"
+
+	"github.com/google/uuid"
 )
 
 type Group struct {
 	Name string `json:"name"`
 	//Tab of devices as an IP Adr
 	Devices []string `json:"devices"`
+	Id      string   `json:"id"`
 }
 
 type Groups struct {
@@ -31,6 +34,8 @@ func (groups *Groups) AddNew(new Group) {
 			return
 		}
 	}
+
+	new.Id = uuid.New().String()
 
 	groups.Groups = append(groups.Groups, new)
 
