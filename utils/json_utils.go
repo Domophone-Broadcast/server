@@ -97,7 +97,7 @@ func addChimeEntry(chimeName string) {
 
 	chimes[chimeName] = "chimes/" + chimeName
 	WriteJSONFile(chimesFile, chimes)
-	logger.Success("Added chime %s to server\n", chimeName)
+	logger.Success("Added chime %s to server : ", chimeName)
 }
 
 func remChimeEntry(chimeName string) {

@@ -1,4 +1,4 @@
-package models
+package features
 
 import (
 	"encoding/json"
@@ -110,16 +110,14 @@ func checkAlarms(alarms *Alarms, devices *Devices) {
 
 func StartAlarmChecker(alarms *Alarms, devices *Devices) {
 	logger.Info("Starting alarm checker...")
-	go func() {
-		now := time.Now()
-		nextMinute := now.Truncate(time.Minute).Add(time.Minute)
-		time.Sleep(nextMinute.Sub(now))
-		ticker := time.NewTicker(1 * time.Minute)
-		defer ticker.Stop()
-		for range ticker.C {
-			checkAlarms(alarms, devices)
-		}
-	}()
+	now := time.Now()
+	nextMinute := now.Truncate(time.Minute).Add(time.Minute)
+	time.Sleep(nextMinute.Sub(now))
+	ticker := time.NewTicker(1 * time.Minute)
+	defer ticker.Stop()
+	for range ticker.C {
+		checkAlarms(alarms, devices)
+	}
 }
 
 func GetAlarms(w http.ResponseWriter, r *http.Request) {

@@ -1,4 +1,4 @@
-package models
+package features
 
 import (
 	"encoding/json"

@@ -2,15 +2,15 @@ package main
 
 import (
 	"net/http"
-	"server/models"
+	"server/features"
 	"server/utils"
 )
 
 // var logger = log.New(os.Stdout, "domophone: ", log.LstdFlags)
 var logger = utils.NewLogger("MAIN")
-var groups = models.ReadGroups()
-var alarms = models.ReadAlarms()
-var devices = models.ReadDevicesConfig()
+var groups = features.ReadGroups()
+var alarms = features.ReadAlarms()
+var devices = features.ReadDevicesConfig()
 
 func main() {
 	//dirs := GetServerPaths()
@@ -18,7 +18,7 @@ func main() {
 		utils.GenerateServerDefaults()
 	}
 
-	models.StartAlarmChecker(alarms, &devices)
+	go features.StartAlarmChecker(alarms, &devices)
 	logger.Info("Loaded alarms:", len(alarms.Alarms))
 
 	//utils.AddDeviceEntry("192.168.0.100")
@@ -38,20 +38,20 @@ func main() {
 	http.HandleFunc("/upload", utils.UploadChime)
 	http.HandleFunc("/delete-chime", utils.DeleteChimeHandler)
 
-	http.HandleFunc("/update-doorbell", models.UpdateDoorbellSettings)
+	http.HandleFunc("/update-doorbell", features.UpdateDoorbellSettings)
 	http.HandleFunc("/get-dconfig", utils.GetDoorbellConfig)
 
-	http.HandleFunc("/play", models.PlayHandler(&devices, true))
-	http.HandleFunc("/play-default", models.PlayHandler(&devices, false))
+	http.HandleFunc("/play", features.PlayHandler(&devices, true))
+	http.HandleFunc("/play-default", features.PlayHandler(&devices, false))
 
 	http.HandleFunc("/groups/name", groups.GetGroupsName)
-	http.HandleFunc("/groups", models.GetGroups)
+	http.HandleFunc("/groups", features.GetGroups)
 
-	http.HandleFunc("/devices", models.GetDevices)
+	http.HandleFunc("/devices", features.GetDevices)
 	http.HandleFunc("/devices/type", devices.FindDevicesByType())
 	http.HandleFunc("/devices/register", devices.AddNew)
 
-	http.HandleFunc("/alarms", models.GetAlarms)
+	http.HandleFunc("/alarms", features.GetAlarms)
 	http.HandleFunc("/alarms/add", alarms.AddNew)
 	//http.Handle("/alarms/rem", nil)
 

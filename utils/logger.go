@@ -3,6 +3,7 @@ package utils
 import (
 	"log"
 	"os"
+	"time"
 )
 
 const (
@@ -23,10 +24,10 @@ type Logger struct {
 // NewLogger creates a new logger with a specified prefix
 func NewLogger(prefix string) *Logger {
 	return &Logger{
-		infoLogger:    log.New(os.Stdout, "["+prefix+"] "+ColorBlue+"[INFO] "+ColorReset, log.LstdFlags),
-		successLogger: log.New(os.Stdout, "["+prefix+"] "+ColorGreen+"[SUCCESS] "+ColorReset, log.LstdFlags),
-		warnLogger:    log.New(os.Stdout, "["+prefix+"] "+ColorYellow+"[WARNING] "+ColorReset, log.LstdFlags),
-		errorLogger:   log.New(os.Stderr, "["+prefix+"] "+ColorRed+"[ERROR] "+ColorReset, log.LstdFlags),
+		infoLogger:    log.New(os.Stdout, "["+prefix+"]"+ColorBlue+" ["+time.Now().Format("15:04:05")+" INFO]"+ColorReset+": ", 0),
+		successLogger: log.New(os.Stdout, "["+prefix+"]"+ColorGreen+" ["+time.Now().Format("15:04:05")+" SUCCESS]"+ColorReset+": ", 0),
+		warnLogger:    log.New(os.Stdout, "["+prefix+"]"+ColorYellow+" ["+time.Now().Format("15:04:05")+" WARNING]"+ColorReset+": ", 0),
+		errorLogger:   log.New(os.Stderr, "["+prefix+"]"+ColorRed+" ["+time.Now().Format("15:04:05")+" ERROR]"+ColorReset+": ", 0),
 	}
 }
 

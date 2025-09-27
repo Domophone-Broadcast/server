@@ -102,7 +102,9 @@ func UploadChime(w http.ResponseWriter, r *http.Request) {
 	}
 
 	addChimeEntry(chimeName)
+
 	err = UploadD1(Paths.GetChimePath(chimeName), "http://192.168.0.129/upload")
+
 	if err != nil {
 		log.Printf("Error uploading chime: %v", err)
 		return
@@ -139,7 +141,7 @@ func DeleteChimeHandler(w http.ResponseWriter, r *http.Request) {
 	logger.Warn("Deleted Chime " + name)
 }
 
-// UpdateDoorbellSettings is Deprecated, use models.UpdateDoorbellSettings instead.
+// UpdateDoorbellSettings is Deprecated, use features.UpdateDoorbellSettings instead.
 func UpdateDoorbellSettings(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPatch {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
