@@ -3,8 +3,8 @@ package features
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/google/uuid"
 	"io"
-	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -12,12 +12,13 @@ import (
 )
 
 type Device struct {
-	Volume string `json:"volume"`
-	IpAdr  string `json:"ip_adr"`
-	Name   string `json:"name"`
+	Volume float64 `json:"volume"`
+	IpAdr  string  `json:"ip_adr"`
+	Name   string  `json:"name"`
 	/* Type can be 'ls' for a loudspeaker device and 'ts' for a transmitter device */
 	Type   string   `json:"type"`
 	Groups []string `json:"groups"`
+	ID     string   `json:"id"`
 }
 
 type Devices struct {
@@ -51,8 +52,9 @@ func (devices *Devices) AddNew(w http.ResponseWriter, r *http.Request) {
 
 	var device Device
 
-	device.Volume = "1.0"
+	device.Volume = 1.0
 	device.Groups = []string{}
+	device.ID = uuid.New().String()
 
 	err = json.Unmarshal(body, &device)
 	if err != nil {
@@ -68,7 +70,7 @@ func (devices *Devices) AddNew(w http.ResponseWriter, r *http.Request) {
 	devices.Devices = append(devices.Devices, device)
 
 	utils.WriteJSONFile(utils.Paths.GetConfigPath("devices.json"), &devices.Devices)
-	log.Printf("Added new device %s to server with IP %s", device.Name, device.IpAdr)
+	logger.Successf("Added new device %s to server with IP %s", device.Name, device.IpAdr)
 
 	w.WriteHeader(http.StatusOK)
 }
@@ -78,12 +80,12 @@ func ReadDevicesConfig() Devices {
 
 	data, err := os.ReadFile(utils.Paths.GetConfigPath("devices.json"))
 	if err != nil {
-		log.Printf("Error reading devices.json: %v\n", err)
+		logger.Errorf("Error reading devices.json: %v\n", err)
 		return Devices{}
 	}
 	err = json.Unmarshal(data, &devices)
 	if err != nil {
-		log.Printf("Error parsing devices.json: %v\n", err)
+		logger.Errorf("Error parsing devices.json: %v\n", err)
 		return Devices{}
 	}
 
@@ -123,20 +125,7 @@ func (devices *Devices) FindDevicesByType() http.HandlerFunc {
 	}
 }
 
-//func PlayHandler(devices *models.Devices) http.HandlerFunc {
-//	return func(w http.ResponseWriter, r *http.Request) {
-//		audioFile := r.URL.Query().Get("file")
-//		if audioFile == "" {
-//			http.Error(w, "missing 'file' query param", http.StatusBadRequest)
-//			return
-//		}
-//
-//		PlayOnDevices(devices, audioFile)
-//		w.WriteHeader(http.StatusOK)
-//		w.Write([]byte("Playing on all devices"))
-//	}
-//}
-
+// GET GetDevices
 func GetDevices(w http.ResponseWriter, r *http.Request) {
 	data, err := os.ReadFile(filepath.Join(utils.Paths.GetConfigPath(DevicesFile)))
 	if err != nil {
@@ -146,7 +135,7 @@ func GetDevices(w http.ResponseWriter, r *http.Request) {
 	var devices []Device
 	if err := json.Unmarshal(data, &devices); err != nil {
 		http.Error(w, "Error parsing doorbell.json", http.StatusInternalServerError)
-		log.Println("Error parsing doorbell.json: %v\n", err)
+		logger.Errorf("Error parsing doorbell.json: %v\n", err)
 	}
 
 	w.Header().Set("Content-Type", "application/json")

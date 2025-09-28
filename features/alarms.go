@@ -35,6 +35,7 @@ type Alarms struct {
 	Alarms []Alarm `json:"alarms"`
 }
 
+// POST AddNew
 func (alarms *Alarms) AddNew(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -66,6 +67,7 @@ func (alarms *Alarms) AddNew(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("New alarm added to server"))
 }
 
+// TODO write this \/
 func (alarms *Alarms) Remove(name string) {}
 
 func ReadAlarms() *Alarms {

@@ -34,33 +34,36 @@ func main() {
 
 	//utils.WriteJSONFile(utils.Paths.GetDataPath("alarms.json"), []string{})
 
+	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("Hello World")) })
+
+	//Chimes
 	http.HandleFunc("/chimes", utils.GetChimes)
 	http.HandleFunc("/upload", utils.UploadChime)
 	http.HandleFunc("/delete-chime", utils.DeleteChimeHandler)
 
+	//Doorbell
 	http.HandleFunc("/update-doorbell", features.UpdateDoorbellSettings)
 	http.HandleFunc("/get-dconfig", utils.GetDoorbellConfig)
 
+	//Commands
 	http.HandleFunc("/play", features.PlayHandler(&devices, true))
 	http.HandleFunc("/play-default", features.PlayHandler(&devices, false))
 
+	//Groups
 	http.HandleFunc("/groups/name", groups.GetGroupsName)
 	http.HandleFunc("/groups", features.GetGroups)
 
+	//Devices
 	http.HandleFunc("/devices", features.GetDevices)
 	http.HandleFunc("/devices/type", devices.FindDevicesByType())
 	http.HandleFunc("/devices/register", devices.AddNew)
 
+	//Bell
 	http.HandleFunc("/alarms", features.GetAlarms)
 	http.HandleFunc("/alarms/add", alarms.AddNew)
 	//http.Handle("/alarms/rem", nil)
 
-	logger.Warn("Starting server at port http://localhost:8080")
-
-	//groups.AddNew(models.Group{
-	//	Name:    "Group2",
-	//	Devices: []string{"Device3", "Device4", "Device5", "Device6"},
-	//})
+	logger.Success("Starting server at port http://localhost:8080")
 
 	logger.Success(http.ListenAndServe(":8080", nil))
 

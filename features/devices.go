@@ -13,7 +13,7 @@ func uploadOnDevices(devices *Devices, file string) {
 		wg.Add(1)
 		go func(ip string) {
 			defer wg.Done()
-			err := utils.UploadD1(file, "http://"+ip+utils.UploadFile)
+			err := utils.UploadDevice(file, "http://"+ip+utils.UploadFile)
 			if err != nil {
 				fmt.Println("Failed to upload on ", ip, " : ", err)
 			}
@@ -25,7 +25,7 @@ func uploadOnDevices(devices *Devices, file string) {
 func PlayOnDevices(devices *Devices, audioFile string) {
 	for _, device := range devices.Devices {
 		logger.Success("Requested ", "http://"+device.IpAdr+utils.SelectAudio+audioFile)
-		go utils.PingURL("http://" + device.IpAdr + utils.SelectAudio + audioFile)
+		go utils.TriggerGet("http://" + device.IpAdr + utils.SelectAudio + audioFile)
 	}
 	return
 }
@@ -34,7 +34,7 @@ func PlayOnDevicesWithDefaultAudio(devices *Devices) {
 	var dConfig = LoadDoorbellConfig()
 	for _, device := range devices.Devices {
 		logger.Success("Requested ", "http://"+device.IpAdr+utils.SelectAudio+dConfig.Chime)
-		go utils.PingURL("http://" + device.IpAdr + utils.SelectAudio + dConfig.Chime)
+		go utils.TriggerGet("http://" + device.IpAdr + utils.SelectAudio + dConfig.Chime)
 	}
 	return
 }

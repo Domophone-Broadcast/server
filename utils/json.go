@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"server/shared"
 )
 
 type Chimes map[string]string
@@ -34,8 +35,7 @@ func GenerateServerDefaults() {
 	groups := []string{}
 	WriteJSONFile(paths.GetConfigPath("groups.json"), &groups)
 
-	doorbell := DoorbellConfig{
-		Emitter:      "",
+	doorbell := shared.Doorbell{
 		Chime:        "default.wav",
 		Group:        "default",
 		DefaultChime: true,
@@ -102,16 +102,16 @@ func addChimeEntry(chimeName string) {
 
 func remChimeEntry(chimeName string) {
 	chimesFiles := Paths.GetConfigPath("chimes.json")
-	chimes := make(map[string]string)
+	chimes := make(Chimes)
 	if data, err := os.ReadFile(chimesFiles); err == nil {
 		json.Unmarshal(data, &chimes)
 	}
 	delete(chimes, chimeName)
 	WriteJSONFile(chimesFiles, chimes)
-	logger.Warn("Removed chimes %s from server\n config.", chimeName)
+	logger.Warn("Removed chimes %s from server\n config: ", chimeName)
 }
 
-func WriteJSONFile(path string, data interface{}) {
+func WriteJSONFile(path string, data any) {
 	jsonData, err := json.MarshalIndent(data, "", "  ")
 	if err != nil {
 		fmt.Printf("Error marshalling json: %v\n", err)

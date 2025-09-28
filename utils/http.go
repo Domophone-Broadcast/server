@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"io/ioutil"
-	"log"
 	"mime/multipart"
 	"net/http"
 	"os"
@@ -14,16 +13,26 @@ import (
 	"time"
 )
 
-var logger = NewLogger("UTILS")
-
-// Routes to use in http request to Domophone devices
 const (
 	// SelectAudio to play a specific audio file
 	SelectAudio = "/play?file="
-	UploadFile  = "/upload"
+
+	// UploadFile for uploading a file on a device
+	UploadFile = "/upload"
 )
 
-func PingURL(url string) error {
+var (
+	// logger for logging in UTILS
+	logger = NewLogger("UTILS")
+
+	// uploadDir for the chimes upload directory
+	uploadDir = Paths.ChimesDir
+
+	// chimesFile is the file containing all the chimes and their path
+	chimesFile = Paths.GetConfigPath("chimes.json")
+)
+
+func TriggerGet(url string) error {
 	client := http.Client{Timeout: 5 * time.Second}
 	resp, err := client.Get(url)
 	if err != nil {
@@ -36,7 +45,8 @@ func PingURL(url string) error {
 	return fmt.Errorf(resp.Status)
 }
 
-func UploadD1(filePath string, url string) error {
+// UploadDevice for upload a file on a device by it url with his path
+func UploadDevice(filePath string, url string) error {
 	file, _ := os.Open(filePath)
 	defer file.Close()
 
@@ -52,14 +62,9 @@ func UploadD1(filePath string, url string) error {
 	}
 	defer resp.Body.Close()
 	respBody, _ := ioutil.ReadAll(resp.Body)
-	logger.Info("Response: ", string(respBody))
+	logger.Infof("Response: %v", string(respBody))
 	return nil
 }
-
-var (
-	uploadDir  = Paths.ChimesDir
-	chimesFile = Paths.GetConfigPath("chimes.json")
-)
 
 func UploadChime(w http.ResponseWriter, r *http.Request) {
 
@@ -103,10 +108,10 @@ func UploadChime(w http.ResponseWriter, r *http.Request) {
 
 	addChimeEntry(chimeName)
 
-	err = UploadD1(Paths.GetChimePath(chimeName), "http://192.168.0.129/upload")
+	err = UploadDevice(Paths.GetChimePath(chimeName), "http://192.168.0.129/upload")
 
 	if err != nil {
-		log.Printf("Error uploading chime: %v", err)
+		logger.Errorf("Error uploading chime: %v", err)
 		return
 	}
 
