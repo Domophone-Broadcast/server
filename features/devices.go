@@ -25,7 +25,12 @@ func uploadOnDevices(devices *Devices, file string) {
 func PlayOnDevices(devices *Devices, audioFile string) {
 	for _, device := range devices.Devices {
 		logger.Success("Requested ", "http://"+device.IpAdr+utils.SelectAudio+audioFile)
-		go utils.TriggerGet("http://" + device.IpAdr + utils.SelectAudio + audioFile)
+		go func() {
+			err := utils.TriggerGet("http://" + device.IpAdr + utils.SelectAudio + audioFile)
+			if err != nil {
+				logger.Errorf("Cannot reach %s : %s", device.IpAdr, err)
+			}
+		}()
 	}
 	return
 }
@@ -53,12 +58,14 @@ func PlayHandler(devices *Devices, specifyChime bool) http.HandlerFunc {
 			http.Error(w, "missing 'file' query param", http.StatusBadRequest)
 			return
 		}
+		go func() {
+			if specifyChime {
+				PlayOnDevices(devices, audioFile)
+			} else {
+				PlayOnDevices(devices, "summerson.wav")
+			}
+		}()
 
-		if specifyChime {
-			PlayOnDevices(devices, audioFile)
-		} else {
-			PlayOnDevices(devices, "summerson.wav")
-		}
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte("Playing on all devices"))
 	}

@@ -18,6 +18,8 @@ func main() {
 		utils.GenerateServerDefaults()
 	}
 
+	var _ uint64 = 0b01
+
 	go features.StartAlarmChecker(alarms, &devices)
 	logger.Info("Loaded alarms:", len(alarms.Alarms))
 
