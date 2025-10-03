@@ -11,14 +11,13 @@ var logger = utils.NewLogger("MAIN")
 var groups = features.ReadGroups()
 var alarms = features.ReadAlarms()
 var devices = features.ReadDevicesConfig()
+var doorbell = features.LoadDoorbellConfig()
 
 func main() {
 	//dirs := GetServerPaths()
 	if !utils.FileExists(utils.Paths.BaseDir) {
 		utils.GenerateServerDefaults()
 	}
-
-	var _ uint64 = 0b01
 
 	go features.StartAlarmChecker(alarms, &devices)
 	logger.Info("Loaded alarms:", len(alarms.Alarms))
@@ -63,7 +62,7 @@ func main() {
 	//Bell
 	http.HandleFunc("/alarms", features.GetAlarms)
 	http.HandleFunc("/alarms/add", alarms.AddNew)
-	//http.Handle("/alarms/rem", nil)
+	//http.HandleFunc("/alarms/rem", nil)
 
 	logger.Success("Starting server at port http://localhost:8080")
 

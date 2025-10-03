@@ -38,7 +38,7 @@ func UpdateDoorbellSettings(w http.ResponseWriter, r *http.Request) {
 
 func LoadDoorbellConfig() shared.Doorbell {
 	Paths := utils.GetServerPaths()
-	logger := utils.NewLogger("DOORBELL")
+	dlogger := utils.NewLogger("DOORBELL")
 	data, err := os.ReadFile(filepath.Join(Paths.GetConfigPath("doorbell.json")))
 	if err != nil {
 		logger.Errorf("Error reading doorbell.json: %v\n", err)
@@ -48,6 +48,7 @@ func LoadDoorbellConfig() shared.Doorbell {
 	if err := json.Unmarshal(data, &config); err != nil {
 		logger.Errorf("Error parsing doorbell.json: %v\n", err)
 	}
+	dlogger.Info("Loaded doorbell config")
 
 	return config
 }

@@ -1,7 +1,6 @@
 package features
 
 import (
-	"fmt"
 	"net/http"
 	"server/utils"
 	"sync"
@@ -15,7 +14,7 @@ func uploadOnDevices(devices *Devices, file string) {
 			defer wg.Done()
 			err := utils.UploadDevice(file, "http://"+ip+utils.UploadFile)
 			if err != nil {
-				fmt.Println("Failed to upload on ", ip, " : ", err)
+				logger.Errorf("Failed to upload on %s : %s", ip, err)
 			}
 		}(device.IpAdr)
 	}
