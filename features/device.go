@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/google/uuid"
+	"gorm.io/gorm"
+
 	"io"
 	"net/http"
 	"os"
@@ -12,84 +14,61 @@ import (
 )
 
 type Device struct {
-	Volume float64 `json:"volume"`
-	IpAdr  string  `json:"ip_adr"`
-	Name   string  `json:"name"`
-	/* Type can be 'ls' for a loudspeaker device and 'ts' for a transmitter device */
-	Type   string   `json:"type"`
-	Groups []string `json:"groups"`
-	ID     string   `json:"id"`
+	Volume float64
+	IpAdr  string
+	Name   string
+	Groups []Group `gorm:"many2many:device_groups"`
+	ID     uint    `gorm:"primaryKey"`
 }
 
-type Devices struct {
-	Devices []Device `json:"devices"`
+var devices []Device
+
+func init() {
+	utils.Database.Find(&devices)
 }
 
-func (device *Device) isExist(devices *Devices) bool {
-	for _, d := range devices.Devices {
-		if d.IpAdr == device.IpAdr {
-			return true
-		} else if d.Name == device.Name {
-			return true
+func (device *Device) isExist(db *gorm.DB) bool {
+	var count int64
+	db.Model(&Device{}).Where("ip_adr = ? OR name = ?", device.IpAdr, device.Name).Count(&count)
+	return count < 0
+}
+
+func AddNew(db *gorm.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+			return
 		}
+
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			http.Error(w, "Error reading body", http.StatusBadRequest)
+			return
+		}
+		defer r.Body.Close()
+
+		var device Device
+
+		device.Volume = 1.0
+		device.Groups = []Group{}
+
+		err = json.Unmarshal(body, &device)
+		if err != nil {
+			http.Error(w, "Error parsing body", http.StatusBadRequest)
+			return
+		}
+
+		if device.isExist(db) {
+			http.Error(w, "Device already exists", http.StatusBadRequest)
+			return
+		}
+
+		db.Create(&device)
+
+		logger.Successf("Added new device %s to server with IP %s", device.Name, device.IpAdr)
+
+		w.WriteHeader(http.StatusOK)
 	}
-	return false
-}
-
-func (devices *Devices) AddNew(w http.ResponseWriter, r *http.Request) {
-
-	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		http.Error(w, "Error reading body", http.StatusBadRequest)
-		return
-	}
-	defer r.Body.Close()
-
-	var device Device
-
-	device.Volume = 1.0
-	device.Groups = []string{}
-	device.ID = uuid.New().String()
-
-	err = json.Unmarshal(body, &device)
-	if err != nil {
-		http.Error(w, "Error parsing body", http.StatusBadRequest)
-		return
-	}
-
-	if device.isExist(devices) {
-		http.Error(w, "Device already exists", http.StatusBadRequest)
-		return
-	}
-
-	devices.Devices = append(devices.Devices, device)
-
-	utils.WriteJSONFile(utils.Paths.GetConfigPath("devices.json"), &devices.Devices)
-	logger.Successf("Added new device %s to server with IP %s", device.Name, device.IpAdr)
-
-	w.WriteHeader(http.StatusOK)
-}
-
-func ReadDevicesConfig() Devices {
-	var devices []Device
-
-	data, err := os.ReadFile(utils.Paths.GetConfigPath("devices.json"))
-	if err != nil {
-		logger.Errorf("Error reading devices.json: %v\n", err)
-		return Devices{}
-	}
-	err = json.Unmarshal(data, &devices)
-	if err != nil {
-		logger.Errorf("Error parsing devices.json: %v\n", err)
-		return Devices{}
-	}
-
-	return Devices{Devices: devices}
 }
 
 func FindDeviceByIP(ipAddress string, devices []Device) *Device {

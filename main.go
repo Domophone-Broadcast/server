@@ -3,18 +3,24 @@ package main
 import (
 	"net/http"
 	"server/features"
+	"server/shared"
 	"server/utils"
 )
 
+var (
+	logger   = utils.NewLogger("MAIN")
+	groups   = features.ReadGroups()
+	alarms   = features.ReadAlarms()
+	devices  []features.Device
+	doorbell = features.LoadDoorbellConfig()
+)
+
 // var logger = log.New(os.Stdout, "domophone: ", log.LstdFlags)
-var logger = utils.NewLogger("MAIN")
-var groups = features.ReadGroups()
-var alarms = features.ReadAlarms()
-var devices = features.ReadDevicesConfig()
-var doorbell = features.LoadDoorbellConfig()
 
 func main() {
-	//dirs := GetServerPaths()
+	utils.Database.AutoMigrate(&shared.Doorbell{}, &features.Device{}, &features.Group{})
+	utils.Database.Find(&devices)
+
 	if !utils.FileExists(utils.Paths.BaseDir) {
 		utils.GenerateServerDefaults()
 	}

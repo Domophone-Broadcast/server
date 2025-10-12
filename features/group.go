@@ -13,10 +13,10 @@ import (
 )
 
 type Group struct {
-	Name string `json:"name"`
+	Name string
 	//Tab of devices as an IP Adr
-	Devices []string `json:"devices"`
-	Id      string   `json:"id"`
+	Devices []Device `gorm:"foreignKey:GroupID"`
+	Id      string
 }
 
 type Groups struct {
