@@ -7,16 +7,17 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"server/features/device"
 	"server/utils"
 
 	"github.com/google/uuid"
 )
 
 type Group struct {
-	Name string
+	Name string `json:"name"`
 	//Tab of devices as an IP Adr
-	Devices []Device `gorm:"foreignKey:GroupID"`
-	Id      string
+	Devices []device.Device `gorm:"foreignKey:GroupID" json:"devices"`
+	Id      string          `json:"id"`
 }
 
 type Groups struct {

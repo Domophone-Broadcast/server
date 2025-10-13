@@ -1,4 +1,4 @@
-package features
+package bell
 
 import (
 	"encoding/json"
@@ -7,10 +7,13 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"server/features"
+	"server/features/device"
 	"server/utils"
 	"time"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 type Alarm struct {
@@ -73,7 +76,7 @@ func (alarms *Alarms) Remove(name string) {}
 func ReadAlarms() *Alarms {
 	var alarms []Alarm
 
-	data, err := os.ReadFile(utils.Paths.GetDataPath(AlarmsFile))
+	data, err := os.ReadFile(utils.Paths.GetDataPath(features.AlarmsFile))
 	if err != nil {
 		log.Printf("Error reading alarm.json: %v\n", err)
 		return &Alarms{}
@@ -87,22 +90,22 @@ func ReadAlarms() *Alarms {
 	return &Alarms{Alarms: alarms}
 }
 
-func checkAlarms(alarms *Alarms, devices *Devices) {
+func checkAlarms(alarms []Alarm, devices []device.Device) {
 	now := time.Now()
 	hour, min := now.Hour(), now.Minute()
 	weekday := int(now.Weekday())
 
-	tickerLogger.Infof("Check at %02d:%02d (day %d) - %d alarms loaded", hour, min, weekday, len(alarms.Alarms))
+	tickerLogger.Infof("Check at %02d:%02d (day %d) - %d alarms loaded", hour, min, weekday, len(alarms))
 
-	for _, alarm := range alarms.Alarms {
+	for _, alarm := range alarms {
 		if alarm.Hour == hour && alarm.Min == min {
 			for _, day := range alarm.Weekdays {
 				if day == weekday {
 					logger.Success("Playing: %s", alarm.Name)
 					if alarm.Chime != "" {
-						PlayOnDevices(devices, alarm.Chime)
+						device.Play(devices, alarm.Chime)
 					}
-					PlayOnDevicesWithDefaultAudio(devices)
+					device.PlayWithDefaultAudio(devices)
 					break
 				}
 			}
@@ -110,7 +113,7 @@ func checkAlarms(alarms *Alarms, devices *Devices) {
 	}
 }
 
-func StartAlarmChecker(alarms *Alarms, devices *Devices) {
+func StartAlarmChecker(db *gorm.DB) {
 	logger.Info("Starting alarm checker...")
 	now := time.Now()
 	nextMinute := now.Truncate(time.Minute).Add(time.Minute)
@@ -118,12 +121,25 @@ func StartAlarmChecker(alarms *Alarms, devices *Devices) {
 	ticker := time.NewTicker(1 * time.Minute)
 	defer ticker.Stop()
 	for range ticker.C {
-		checkAlarms(alarms, devices)
+		var alarms []Alarm
+		var ldevices []device.Device
+
+		if err := db.Find(&alarms).Error; err != nil {
+			logger.Errorf("Failed to fetch alarms: %v", err)
+			continue
+		}
+
+		if err := db.Find(&ldevices).Error; err != nil {
+			logger.Errorf("Failed to fetch devices: %v", err)
+			continue
+		}
+
+		checkAlarms(alarms, ldevices)
 	}
 }
 
 func GetAlarms(w http.ResponseWriter, r *http.Request) {
-	data, err := os.ReadFile(filepath.Join(utils.Paths.GetDataPath(AlarmsFile)))
+	data, err := os.ReadFile(filepath.Join(utils.Paths.GetDataPath(features.AlarmsFile)))
 	if err != nil {
 		http.Error(w, "Error reading alarms file.", http.StatusInternalServerError)
 	}

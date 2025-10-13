@@ -1,4 +1,4 @@
-package features
+package doorbell
 
 import (
 	"encoding/json"

@@ -1,9 +1,10 @@
-package features
+package device
 
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/google/uuid"
+	"server/features"
+
 	"gorm.io/gorm"
 
 	"io"
@@ -14,11 +15,11 @@ import (
 )
 
 type Device struct {
-	Volume float64
-	IpAdr  string
-	Name   string
-	Groups []Group `gorm:"many2many:device_groups"`
-	ID     uint    `gorm:"primaryKey"`
+	Volume float64          `json:"volume"`
+	IpAdr  string           `json:"ip_adr"`
+	Name   string           `json:"name"`
+	Groups []features.Group `gorm:"many2many:device_groups" json:"groups"`
+	ID     uint             `gorm:"primaryKey" json:"id"`
 }
 
 var devices []Device
@@ -50,7 +51,7 @@ func AddNew(db *gorm.DB) http.HandlerFunc {
 		var device Device
 
 		device.Volume = 1.0
-		device.Groups = []Group{}
+		device.Groups = []features.Group{}
 
 		err = json.Unmarshal(body, &device)
 		if err != nil {
@@ -81,32 +82,9 @@ func FindDeviceByIP(ipAddress string, devices []Device) *Device {
 	return nil
 }
 
-func (devices *Devices) FindDevicesByType() http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		deviceType := r.URL.Query().Get("type")
-		if deviceType == "" {
-			http.Error(w, "missing 'type' query param", http.StatusBadRequest)
-			return
-		}
-
-		var devicesByType []Device
-		for _, device := range devices.Devices {
-			if device.Type == deviceType {
-				devicesByType = append(devicesByType, device)
-			}
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-		if err := json.NewEncoder(w).Encode(devicesByType); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-	}
-}
-
 // GET GetDevices
 func GetDevices(w http.ResponseWriter, r *http.Request) {
-	data, err := os.ReadFile(filepath.Join(utils.Paths.GetConfigPath(DevicesFile)))
+	data, err := os.ReadFile(filepath.Join(utils.Paths.GetConfigPath(features.DevicesFile)))
 	if err != nil {
 		http.Error(w, "Error reading devices.json", http.StatusInternalServerError)
 	}

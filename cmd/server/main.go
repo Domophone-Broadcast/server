@@ -3,6 +3,9 @@ package main
 import (
 	"net/http"
 	"server/features"
+	"server/features/bell"
+	"server/features/device"
+	doorbell2 "server/features/doorbell"
 	"server/shared"
 	"server/utils"
 )
@@ -10,22 +13,23 @@ import (
 var (
 	logger   = utils.NewLogger("MAIN")
 	groups   = features.ReadGroups()
-	alarms   = features.ReadAlarms()
-	devices  []features.Device
-	doorbell = features.LoadDoorbellConfig()
+	alarms   []bell.Alarm
+	devices  []device.Device
+	doorbell = doorbell2.LoadDoorbellConfig()
 )
 
 // var logger = log.New(os.Stdout, "domophone: ", log.LstdFlags)
 
 func main() {
-	utils.Database.AutoMigrate(&shared.Doorbell{}, &features.Device{}, &features.Group{})
+	utils.Database.AutoMigrate(&shared.Doorbell{}, &device.Device{}, &features.Group{}, &bell.Alarm{})
 	utils.Database.Find(&devices)
+	utils.Database.Find(&alarms)
 
 	if !utils.FileExists(utils.Paths.BaseDir) {
 		utils.GenerateServerDefaults()
 	}
 
-	go features.StartAlarmChecker(alarms, &devices)
+	go bell.StartAlarmChecker(utils.Database)
 	logger.Info("Loaded alarms:", len(alarms.Alarms))
 
 	//utils.AddDeviceEntry("192.168.0.100")
@@ -49,7 +53,7 @@ func main() {
 	http.HandleFunc("/delete-chime", utils.DeleteChimeHandler)
 
 	//Doorbell
-	http.HandleFunc("/update-doorbell", features.UpdateDoorbellSettings)
+	http.HandleFunc("/update-doorbell", doorbell2.UpdateDoorbellSettings)
 	http.HandleFunc("/get-dconfig", utils.GetDoorbellConfig)
 
 	//Commands
@@ -61,12 +65,11 @@ func main() {
 	http.HandleFunc("/groups", features.GetGroups)
 
 	//Devices
-	http.HandleFunc("/devices", features.GetDevices)
-	http.HandleFunc("/devices/type", devices.FindDevicesByType())
-	http.HandleFunc("/devices/register", devices.AddNew)
+	http.HandleFunc("/devices", device.GetDevices)
+	http.HandleFunc("/devices/register", device.AddNew(utils.Database))
 
 	//Bell
-	http.HandleFunc("/alarms", features.GetAlarms)
+	http.HandleFunc("/alarms", bell.GetAlarms)
 	http.HandleFunc("/alarms/add", alarms.AddNew)
 	//http.HandleFunc("/alarms/rem", nil)
 
