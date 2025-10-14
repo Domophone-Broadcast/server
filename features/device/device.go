@@ -3,23 +3,21 @@ package device
 import (
 	"encoding/json"
 	"fmt"
-	"server/features"
+	"server/features/groups"
 
 	"gorm.io/gorm"
 
 	"io"
 	"net/http"
-	"os"
-	"path/filepath"
 	"server/utils"
 )
 
 type Device struct {
-	Volume float64          `json:"volume"`
-	IpAdr  string           `json:"ip_adr"`
-	Name   string           `json:"name"`
-	Groups []features.Group `gorm:"many2many:device_groups" json:"groups"`
-	ID     uint             `gorm:"primaryKey" json:"id"`
+	Volume float64        `json:"volume"`
+	IpAdr  string         `json:"ip_adr"`
+	Name   string         `json:"name"`
+	Groups []groups.Group `gorm:"many2many:device_groups" json:"groups"`
+	ID     uint           `gorm:"primaryKey" json:"id"`
 }
 
 var devices []Device
@@ -51,7 +49,7 @@ func AddNew(db *gorm.DB) http.HandlerFunc {
 		var device Device
 
 		device.Volume = 1.0
-		device.Groups = []features.Group{}
+		device.Groups = []groups.Group{}
 
 		err = json.Unmarshal(body, &device)
 		if err != nil {
@@ -83,19 +81,23 @@ func FindDeviceByIP(ipAddress string, devices []Device) *Device {
 }
 
 // GET GetDevices
-func GetDevices(w http.ResponseWriter, r *http.Request) {
-	data, err := os.ReadFile(filepath.Join(utils.Paths.GetConfigPath(features.DevicesFile)))
-	if err != nil {
-		http.Error(w, "Error reading devices.json", http.StatusInternalServerError)
+func GetDevices(db *gorm.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var devices []Device
+		err := db.Find(&devices)
+		if err != nil {
+			http.Error(w, "Error reading devices tab", http.StatusInternalServerError)
+		}
+
+		devicesJson, err_marshal := json.MarshalIndent(devices, "", "  ")
+		if err_marshal != nil {
+			fmt.Printf("Error marshalling json: %v\n", err)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Write(devicesJson)
 	}
 
-	var devices []Device
-	if err := json.Unmarshal(data, &devices); err != nil {
-		http.Error(w, "Error parsing doorbell.json", http.StatusInternalServerError)
-		logger.Errorf("Error parsing doorbell.json: %v\n", err)
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Write(data)
 }

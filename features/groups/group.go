@@ -1,4 +1,4 @@
-package features
+package groups
 
 import (
 	"encoding/json"
@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"server/features/device"
 	"server/utils"
 
 	"github.com/google/uuid"
@@ -16,8 +15,8 @@ import (
 type Group struct {
 	Name string `json:"name"`
 	//Tab of devices as an IP Adr
-	Devices []device.Device `gorm:"foreignKey:GroupID" json:"devices"`
-	Id      string          `json:"id"`
+	Devices []string `gorm:"serializer:json" json:"devices"`
+	Id      string   `json:"id"`
 }
 
 type Groups struct {

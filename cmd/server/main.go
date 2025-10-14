@@ -6,13 +6,14 @@ import (
 	"server/features/bell"
 	"server/features/device"
 	doorbell2 "server/features/doorbell"
+	groups2 "server/features/groups"
 	"server/shared"
 	"server/utils"
 )
 
 var (
 	logger   = utils.NewLogger("MAIN")
-	groups   = features.ReadGroups()
+	groups   = groups2.ReadGroups()
 	alarms   []bell.Alarm
 	devices  []device.Device
 	doorbell = doorbell2.LoadDoorbellConfig()
@@ -21,7 +22,7 @@ var (
 // var logger = log.New(os.Stdout, "domophone: ", log.LstdFlags)
 
 func main() {
-	utils.Database.AutoMigrate(&shared.Doorbell{}, &device.Device{}, &features.Group{}, &bell.Alarm{})
+	utils.Database.AutoMigrate(&shared.Doorbell{}, &device.Device{}, &groups2.Group{}, &bell.Alarm{})
 	utils.Database.Find(&devices)
 	utils.Database.Find(&alarms)
 
@@ -62,7 +63,7 @@ func main() {
 
 	//Groups
 	http.HandleFunc("/groups/name", groups.GetGroupsName)
-	http.HandleFunc("/groups", features.GetGroups)
+	http.HandleFunc("/groups", groups2.GetGroups)
 
 	//Devices
 	http.HandleFunc("/devices", device.GetDevices)

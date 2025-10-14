@@ -20,7 +20,7 @@ type Alarm struct {
 	Name     string `json:"name"`
 	Hour     int    `json:"hour"`
 	Min      int    `json:"min"`
-	Weekdays []int  `json:"weekdays"`
+	Weekdays []int  `gorm:"serializer:json" json:"weekdays"`
 	Chime    string `json:"chime"`
 	ID       string `json:"id"`
 }
