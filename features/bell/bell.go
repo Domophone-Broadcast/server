@@ -5,11 +5,7 @@ import (
 	"io"
 	"log"
 	"net/http"
-	"os"
-	"path/filepath"
-	"server/features"
 	"server/features/device"
-	"server/utils"
 	"time"
 
 	"gorm.io/gorm"
@@ -123,20 +119,14 @@ func StartAlarmChecker(db *gorm.DB) {
 	}
 }
 
-func GetAlarms(w http.ResponseWriter, r *http.Request) {
-	data, err := os.ReadFile(filepath.Join(utils.Paths.GetDataPath(features.AlarmsFile)))
-	if err != nil {
-		http.Error(w, "Error reading alarms file.", http.StatusInternalServerError)
+func GetAlarms(db *gorm.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var alarms []Alarm
+
+		db.Find(&alarms)
+
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		json.NewEncoder(w).Encode(alarms)
 	}
-
-	var alarms []Alarm
-	if err := json.Unmarshal(data, &alarms); err != nil {
-		http.Error(w, "Error parsing alarm.json", http.StatusInternalServerError)
-		logger.Errorf("Error parsing alarm.json: %v\n", err)
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Write(data)
-
 }

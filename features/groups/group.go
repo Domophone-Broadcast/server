@@ -2,18 +2,17 @@ package groups
 
 import (
 	"encoding/json"
-	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
 	"server/utils"
 
-	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
 type Group struct {
-	Name string `json:"name"`
+	Name string `json:"name" gorm:"unique; not null"`
 	//Tab of devices as an IP Adr
 	Devices []string `gorm:"serializer:json" json:"devices"`
 	Id      string   `json:"id"`
@@ -23,24 +22,27 @@ type Groups struct {
 	Groups []Group `json:"groups"`
 }
 
-func (groups *Groups) AddNew(new Group) {
-
-	for i := range groups.Groups {
-		if groups.Groups[i].Name == new.Name {
-			groups.Groups[i].Devices = append(groups.Groups[i].Devices, new.Devices...)
-			fmt.Println(groups.Groups)
-			utils.WriteJSONFile(utils.Paths.GetConfigPath("groups.json"), &groups.Groups)
-			log.Println("Added device to existing group.\n")
+func AddNew(db *gorm.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			http.Error(w, "Error reading body", http.StatusBadRequest)
 			return
 		}
+		defer r.Body.Close()
+		var group Group
+		json.Unmarshal(body, &group)
+
+		var count int64
+		db.Model(&Group{}).Where("name = ?", group.Name).Count(&count)
+
+		if count > 0 {
+			http.Error(w, "Group already exists", http.StatusBadRequest)
+			return
+		}
+
+		db.Create(&group)
 	}
-
-	new.Id = uuid.New().String()
-
-	groups.Groups = append(groups.Groups, new)
-
-	utils.WriteJSONFile(utils.Paths.GetConfigPath("groups.json"), &groups.Groups)
-
 }
 
 func ReadGroups() Groups {

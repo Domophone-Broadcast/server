@@ -44,14 +44,14 @@ func main() {
 
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("Hello World")) })
 
-	//Chimes
+	/*/Chimes
 	http.HandleFunc("/chimes", utils.GetChimes)
 	http.HandleFunc("/upload", utils.UploadChime)
-	http.HandleFunc("/delete-chime", utils.DeleteChimeHandler)
+	http.HandleFunc("/delete-chime", utils.DeleteChimeHandler)*/
 
 	//Doorbell
-	http.HandleFunc("/update-doorbell", doorbell.UpdateDoorbellSettings)
-	http.HandleFunc("/get-dconfig", utils.GetDoorbellConfig)
+	http.HandleFunc("/update-doorbell", doorbell.UpdateDoorbellSettings(utils.Database))
+	http.HandleFunc("/get-dconfig", utils.GetDoorbellConfig(utils.Database))
 
 	//Commands
 	http.HandleFunc("/play", device.PlayHandler(utils.Database, true))
@@ -60,13 +60,14 @@ func main() {
 	//Groups
 	http.HandleFunc("/groups/name", groups.GetGroupsName(utils.Database))
 	http.HandleFunc("/groups", groups.GetGroups(utils.Database))
+	http.HandleFunc("/groups/add", groups.AddNew(utils.Database))
 
 	//Devices
 	http.HandleFunc("/devices", device.GetDevices(utils.Database))
 	http.HandleFunc("/devices/register", device.AddNew(utils.Database))
 
 	//Bell
-	http.HandleFunc("/alarms", bell.GetAlarms)
+	http.HandleFunc("/alarms", bell.GetAlarms(utils.Database))
 	http.HandleFunc("/alarms/add", bell.AddNew(utils.Database))
 	//http.HandleFunc("/alarms/rem", nil)
 
