@@ -2,28 +2,24 @@ package main
 
 import (
 	"net/http"
-	"server/features"
 	"server/features/bell"
 	"server/features/device"
-	doorbell2 "server/features/doorbell"
-	groups2 "server/features/groups"
+	"server/features/doorbell"
+	"server/features/groups"
 	"server/shared"
 	"server/utils"
 )
 
 var (
-	logger   = utils.NewLogger("MAIN")
-	groups   = groups2.ReadGroups()
-	alarms   []bell.Alarm
-	devices  []device.Device
-	doorbell = doorbell2.LoadDoorbellConfig()
+	logger = utils.NewLogger("MAIN")
 )
 
 // var logger = log.New(os.Stdout, "domophone: ", log.LstdFlags)
 
 func main() {
-	utils.Database.AutoMigrate(&shared.Doorbell{}, &device.Device{}, &groups2.Group{}, &bell.Alarm{})
-	utils.Database.Find(&devices)
+	utils.Database.AutoMigrate(&shared.Doorbell{}, &device.Device{}, &groups.Group{}, &bell.Alarm{})
+
+	var alarms []bell.Alarm
 	utils.Database.Find(&alarms)
 
 	if !utils.FileExists(utils.Paths.BaseDir) {
@@ -31,7 +27,7 @@ func main() {
 	}
 
 	go bell.StartAlarmChecker(utils.Database)
-	logger.Info("Loaded alarms:", len(alarms.Alarms))
+	logger.Info("Loaded alarms:", len(alarms))
 
 	//utils.AddDeviceEntry("192.168.0.100")
 	//
@@ -54,24 +50,24 @@ func main() {
 	http.HandleFunc("/delete-chime", utils.DeleteChimeHandler)
 
 	//Doorbell
-	http.HandleFunc("/update-doorbell", doorbell2.UpdateDoorbellSettings)
+	http.HandleFunc("/update-doorbell", doorbell.UpdateDoorbellSettings)
 	http.HandleFunc("/get-dconfig", utils.GetDoorbellConfig)
 
 	//Commands
-	http.HandleFunc("/play", features.PlayHandler(&devices, true))
-	http.HandleFunc("/play-default", features.PlayHandler(&devices, false))
+	http.HandleFunc("/play", device.PlayHandler(utils.Database, true))
+	http.HandleFunc("/play-default", device.PlayHandler(utils.Database, false))
 
 	//Groups
-	http.HandleFunc("/groups/name", groups.GetGroupsName)
-	http.HandleFunc("/groups", groups2.GetGroups)
+	http.HandleFunc("/groups/name", groups.GetGroupsName(utils.Database))
+	http.HandleFunc("/groups", groups.GetGroups(utils.Database))
 
 	//Devices
-	http.HandleFunc("/devices", device.GetDevices)
+	http.HandleFunc("/devices", device.GetDevices(utils.Database))
 	http.HandleFunc("/devices/register", device.AddNew(utils.Database))
 
 	//Bell
 	http.HandleFunc("/alarms", bell.GetAlarms)
-	http.HandleFunc("/alarms/add", alarms.AddNew)
+	http.HandleFunc("/alarms/add", bell.AddNew(utils.Database))
 	//http.HandleFunc("/alarms/rem", nil)
 
 	logger.Success("Starting server at port http://localhost:8080")

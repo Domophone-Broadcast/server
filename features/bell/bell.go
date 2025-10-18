@@ -12,7 +12,6 @@ import (
 	"server/utils"
 	"time"
 
-	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
@@ -22,7 +21,7 @@ type Alarm struct {
 	Min      int    `json:"min"`
 	Weekdays []int  `gorm:"serializer:json" json:"weekdays"`
 	Chime    string `json:"chime"`
-	ID       string `json:"id"`
+	ID       string `gorm:"primaryKey" json:"id"`
 }
 
 type BellFeatureConfig struct {
@@ -39,55 +38,41 @@ type Alarms struct {
 }
 
 // POST AddNew
-func (alarms *Alarms) AddNew(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
+func AddNew(db *gorm.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			http.Error(w, "Error reading body", http.StatusBadRequest)
+			return
+		}
+		defer r.Body.Close()
+
+		var alarm Alarm
+
+		err = json.Unmarshal(body, &alarm)
+		if err != nil {
+			http.Error(w, "Error parsing body", http.StatusBadRequest)
+			return
+		}
+
+		db.Create(&alarm)
+
+		log.Printf("Added alarm %s to server with time : %s:%s", alarm.Name, alarm.Hour, alarm.Min)
+
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("New alarm added to server"))
 	}
-
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		http.Error(w, "Error reading body", http.StatusBadRequest)
-		return
-	}
-	defer r.Body.Close()
-
-	var alarm Alarm
-
-	err = json.Unmarshal(body, &alarm)
-	if err != nil {
-		http.Error(w, "Error parsing body", http.StatusBadRequest)
-		return
-	}
-	alarm.ID = uuid.New().String()
-
-	alarms.Alarms = append(alarms.Alarms, alarm)
-
-	utils.WriteJSONFile(utils.Paths.GetDataPath("alarm.json"), &alarms.Alarms)
-	log.Printf("Added alarm %s to server with time : %s:%s", alarm.Name, alarm.Hour, alarm.Min)
-
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("New alarm added to server"))
 }
 
-// TODO write this \/
-func (alarms *Alarms) Remove(name string) {}
-
-func ReadAlarms() *Alarms {
-	var alarms []Alarm
-
-	data, err := os.ReadFile(utils.Paths.GetDataPath(features.AlarmsFile))
-	if err != nil {
-		log.Printf("Error reading alarm.json: %v\n", err)
-		return &Alarms{}
-	}
-	err = json.Unmarshal(data, &alarms)
-	if err != nil {
-		log.Printf("Error reading alarm.json: %v\n", err)
-		return &Alarms{}
-	}
-
-	return &Alarms{Alarms: alarms}
+// DELETE remove an alarm
+func (alarms *Alarms) Remove(id int, db *gorm.DB) {
+	var alarm []Alarm
+	db.Delete(&alarm, id)
 }
 
 func checkAlarms(alarms []Alarm, devices []device.Device) {

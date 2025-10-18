@@ -6,10 +6,10 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"path/filepath"
 	"server/utils"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 type Group struct {
@@ -60,32 +60,30 @@ func ReadGroups() Groups {
 	return Groups{Groups: groups}
 }
 
-func (groups *Groups) GetGroupsName(w http.ResponseWriter, r *http.Request) {
-	names := make([]string, 0, len(groups.Groups))
-	for _, group := range groups.Groups {
-		names = append(names, group.Name)
-	}
+func GetGroupsName(db *gorm.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var groups []Group
+		db.Find(&groups)
+		names := make([]string, 0, len(groups))
+		for _, group := range groups {
+			names = append(names, group.Name)
+		}
 
-	w.Header().Set("Content-Type", "application/json")
-	if err := json.NewEncoder(w).Encode(names); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(names); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
 	}
 }
 
-func GetGroups(w http.ResponseWriter, r *http.Request) {
-	data, err := os.ReadFile(filepath.Join(utils.Paths.GetConfigPath("groups.json")))
-	if err != nil {
-		http.Error(w, "Error reading groups.json", http.StatusInternalServerError)
-	}
+func GetGroups(db *gorm.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var groups []Group
+		db.Find(&groups)
 
-	var groups []Group
-	if err := json.Unmarshal(data, &groups); err != nil {
-		http.Error(w, "Error parsing doorbell.json", http.StatusInternalServerError)
-		log.Println("Error parsing doorbell.json: %v\n", err)
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		json.NewEncoder(w).Encode(groups)
 	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Write(data)
 }

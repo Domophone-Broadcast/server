@@ -5,6 +5,8 @@ import (
 	"server/features/doorbell"
 	"server/utils"
 	"sync"
+
+	"gorm.io/gorm"
 )
 
 func Upload(devices []Device, file string) {
@@ -46,8 +48,10 @@ func PlayWithDefaultAudio(devices []Device) {
 
 // PlayHandler handles requests to play audio on loudspeakers.
 // SpecifyChime indicates whether the chime to be played will be specified in the request or if the default one will be used.
-func PlayHandler(devices []Device, specifyChime bool) http.HandlerFunc {
+func PlayHandler(db *gorm.DB, specifyChime bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		var devices []Device
+		db.Find(&devices)
 		if r.Method != http.MethodPost {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
