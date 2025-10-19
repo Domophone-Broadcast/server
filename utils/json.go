@@ -6,8 +6,9 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"path/filepath"
 	"server/shared"
+
+	"gorm.io/gorm"
 )
 
 type Chimes map[string]string
@@ -124,40 +125,13 @@ func WriteJSONFile(path string, data any) {
 	}
 }
 
-func GetChimes(w http.ResponseWriter, r *http.Request) {
-	data, err := os.ReadFile(filepath.Join(Paths.GetConfigPath("chimes.json")))
-	if err != nil {
-		http.Error(w, "Error reading chimes.json", http.StatusInternalServerError)
-		logger.Error("Error reading chimes.json: %v\n", err)
-		return
+func GetDoorbellConfig(db *gorm.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var config DoorbellConfig
+		db.Find(&config)
+
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		json.NewEncoder(w).Encode(config)
 	}
-
-	var chimes Chimes
-	if err := json.Unmarshal(data, &chimes); err != nil {
-		http.Error(w, "Error parsing chimes.json", http.StatusInternalServerError)
-		logger.Error("Error parsing chimes.json: %v\n", err)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-
-	w.Write(data)
-}
-
-func GetDoorbellConfig(w http.ResponseWriter, r *http.Request) {
-	data, err := os.ReadFile(filepath.Join(Paths.GetConfigPath("doorbell.json")))
-	if err != nil {
-		http.Error(w, "Error reading doorbell.json", http.StatusInternalServerError)
-	}
-
-	var config DoorbellConfig
-	if err := json.Unmarshal(data, &config); err != nil {
-		http.Error(w, "Error parsing doorbell.json", http.StatusInternalServerError)
-		logger.Error("Error parsing doorbell.json: %v\n", err)
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Write(data)
 }

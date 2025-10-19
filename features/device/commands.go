@@ -1,14 +1,17 @@
-package features
+package device
 
 import (
 	"net/http"
+	"server/features/doorbell"
 	"server/utils"
 	"sync"
+
+	"gorm.io/gorm"
 )
 
-func uploadOnDevices(devices *Devices, file string) {
+func Upload(devices []Device, file string) {
 	var wg sync.WaitGroup
-	for _, device := range devices.Devices {
+	for _, device := range devices {
 		wg.Add(1)
 		go func(ip string) {
 			defer wg.Done()
@@ -21,8 +24,8 @@ func uploadOnDevices(devices *Devices, file string) {
 	wg.Wait()
 }
 
-func PlayOnDevices(devices *Devices, audioFile string) {
-	for _, device := range devices.Devices {
+func Play(devices []Device, audioFile string) {
+	for _, device := range devices {
 		logger.Success("Requested ", "http://"+device.IpAdr+utils.SelectAudio+audioFile)
 		go func() {
 			err := utils.TriggerGet("http://" + device.IpAdr + utils.SelectAudio + audioFile)
@@ -34,9 +37,9 @@ func PlayOnDevices(devices *Devices, audioFile string) {
 	return
 }
 
-func PlayOnDevicesWithDefaultAudio(devices *Devices) {
-	var dConfig = LoadDoorbellConfig()
-	for _, device := range devices.Devices {
+func PlayWithDefaultAudio(devices []Device) {
+	var dConfig = doorbell.LoadDoorbellConfig(utils.Database)
+	for _, device := range devices {
 		logger.Success("Requested ", "http://"+device.IpAdr+utils.SelectAudio+dConfig.Chime)
 		go utils.TriggerGet("http://" + device.IpAdr + utils.SelectAudio + dConfig.Chime)
 	}
@@ -45,8 +48,10 @@ func PlayOnDevicesWithDefaultAudio(devices *Devices) {
 
 // PlayHandler handles requests to play audio on loudspeakers.
 // SpecifyChime indicates whether the chime to be played will be specified in the request or if the default one will be used.
-func PlayHandler(devices *Devices, specifyChime bool) http.HandlerFunc {
+func PlayHandler(db *gorm.DB, specifyChime bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		var devices []Device
+		db.Find(&devices)
 		if r.Method != http.MethodPost {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
@@ -59,9 +64,9 @@ func PlayHandler(devices *Devices, specifyChime bool) http.HandlerFunc {
 		}
 		go func() {
 			if specifyChime {
-				PlayOnDevices(devices, audioFile)
+				Play(devices, audioFile)
 			} else {
-				PlayOnDevices(devices, "summerson.wav")
+				Play(devices, "summerson.wav")
 			}
 		}()
 
