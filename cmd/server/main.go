@@ -18,14 +18,16 @@ var (
 // var logger = log.New(os.Stdout, "domophone: ", log.LstdFlags)
 
 func main() {
+	if !utils.FileExists(utils.Paths.BaseDir) {
+		utils.GenerateServerDefaults()
+	}
+
+	utils.InitDB()
+
 	utils.Database.AutoMigrate(&shared.Doorbell{}, &device.Device{}, &groups.Group{}, &bell.Alarm{}, &chimes.Chime{})
 
 	var alarms []bell.Alarm
 	utils.Database.Find(&alarms)
-
-	if !utils.FileExists(utils.Paths.BaseDir) {
-		utils.GenerateServerDefaults()
-	}
 
 	go bell.StartAlarmChecker(utils.Database)
 	logger.Info("Loaded alarms:", len(alarms))

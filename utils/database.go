@@ -10,7 +10,7 @@ import (
 var Database *gorm.DB
 var Err error
 
-func init() {
+func InitDB() {
 	path := GetServerPaths().BaseDir
 	Database, Err = gorm.Open(sqlite.Open(filepath.Join(path, "server.domo")), &gorm.Config{})
 	if Err != nil {

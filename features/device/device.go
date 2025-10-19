@@ -9,7 +9,6 @@ import (
 
 	"io"
 	"net/http"
-	"server/utils"
 )
 
 type Device struct {
@@ -21,10 +20,6 @@ type Device struct {
 }
 
 var devices []Device
-
-func init() {
-	utils.Database.Find(&devices)
-}
 
 func (device *Device) isExist(db *gorm.DB) bool {
 	var count int64
