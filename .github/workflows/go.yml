@@ -15,76 +15,76 @@ jobs:
   build-linux:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - name: Set up Go
-      uses: actions/setup-go@v4
-      with:
-        go-version: '1.24.4'
+      - name: Set up Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: '1.24.4'
 
-    - name: Build
-      env:
-        GOOS: linux
-        GOARCH: amd64
-        CGO_ENABLED: 0
-      run: |
-        go build -v -ldflags="-s -w" -o myapp-linux-amd64 ./cmd/myapp  # Adaptez ./cmd/myapp au chemin de votre main package
-        # Si votre main est à la racine, utilisez : go build -v -ldflags="-s -w" -o myapp-linux-amd64 .
+      - name: Build
+        env:
+          GOOS: linux
+          GOARCH: amd64
+          CGO_ENABLED: 0
+        run: |
+          go build -v -ldflags="-s -w" -o myapp-linux-amd64 ./cmd/server
+          # Si votre main est à la racine, utilisez : go build -v -ldflags="-s -w" -o server-linux-amd64 .
 
-    - name: Upload Linux artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: myapp-linux-amd64
-        path: myapp-linux-amd64
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-linux-amd64
+          path: server-linux-amd64
 
   build-macos:
     runs-on: macos-latest
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - name: Set up Go
-      uses: actions/setup-go@v4
-      with:
-        go-version: '1.24.4'
+      - name: Set up Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: '1.24.4'
 
-    - name: Build
-      env:
-        GOOS: darwin
-        GOARCH: amd64 
-        CGO_ENABLED: 0
-      run: |
-        go build -v -ldflags="-s -w" -o myapp-darwin-amd64 ./cmd/myapp  # Adaptez le chemin
+      - name: Build
+        env:
+          GOOS: darwin
+          GOARCH: amd64
+          CGO_ENABLED: 0
+        run: |
+          go build -v -ldflags="-s -w" -o server-darwin-amd64 ./cmd/server
 
-    - name: Upload macOS artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: myapp-darwin-amd64
-        path: myapp-darwin-amd64
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-darwin-amd64
+          path: server-darwin-amd64
 
   build-windows:
     runs-on: windows-latest
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - name: Set up Go
-      uses: actions/setup-go@v4
-      with:
-        go-version: '1.24.4'
+      - name: Set up Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: '1.24.4'
 
-    - name: Build
-      env:
-        GOOS: windows
-        GOARCH: amd64
-        CGO_ENABLED: 0
-      shell: pwsh
-      run: |
-        go build -v -ldflags="-s -w" -o myapp-windows-amd64.exe ./cmd/myapp  # Adaptez le chemin
+      - name: Build
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: 0
+        shell: pwsh
+        run: |
+          go build -v -ldflags="-s -w" -o server-windows-amd64.exe ./cmd/server
 
-    - name: Upload Windows artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: myapp-windows-amd64
-        path: myapp-windows-amd64.exe
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-windows-amd64
+          path: server-windows-amd64.exe
 
   release:
     runs-on: ubuntu-latest
@@ -93,34 +93,34 @@ jobs:
     permissions:
       contents: write
     steps:
-    - name: Download Linux artifact
-      uses: actions/download-artifact@v4
-      with:
-        name: myapp-linux-amd64
-        path: artifacts/
+      - name: Download Linux artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: server-linux-amd64
+          path: artifacts/
 
-    - name: Download macOS artifact
-      uses: actions/download-artifact@v4
-      with:
-        name: myapp-darwin-amd64
-        path: artifacts/
+      - name: Download macOS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: server-darwin-amd64
+          path: artifacts/
 
-    - name: Download Windows artifact
-      uses: actions/download-artifact@v4
-      with:
-        name: myapp-windows-amd64
-        path: artifacts/
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: server-windows-amd64
+          path: artifacts/
 
-    - name: Create Release
-      uses: softprops/action-gh-release@v2
-      with:
-        files: |
-          artifacts/myapp-linux-amd64
-          artifacts/myapp-darwin-amd64
-          artifacts/myapp-windows-amd64.exe
-        tag_name: ${{ github.ref_name }}
-        name: Release ${{ github.ref_name }}
-        draft: false
-        prerelease: false
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/server-linux-amd64
+            artifacts/server-darwin-amd64
+            artifacts/server-windows-amd64.exe
+          tag_name: ${{ github.ref_name }}
+          name: Release ${{ github.ref_name }}
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
