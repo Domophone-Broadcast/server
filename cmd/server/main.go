@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"server/features/bell"
+	"server/features/chimes"
 	"server/features/device"
 	"server/features/doorbell"
 	"server/features/groups"
@@ -17,7 +18,7 @@ var (
 // var logger = log.New(os.Stdout, "domophone: ", log.LstdFlags)
 
 func main() {
-	utils.Database.AutoMigrate(&shared.Doorbell{}, &device.Device{}, &groups.Group{}, &bell.Alarm{})
+	utils.Database.AutoMigrate(&shared.Doorbell{}, &device.Device{}, &groups.Group{}, &bell.Alarm{}, &chimes.Chime{})
 
 	var alarms []bell.Alarm
 	utils.Database.Find(&alarms)
@@ -40,14 +41,12 @@ func main() {
 	//
 	//devices.AddNew(newD)
 
-	//utils.WriteJSONFile(utils.Paths.GetDataPath("alarms.json"), []string{})
-
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("Hello World")) })
 
-	/*/Chimes
-	http.HandleFunc("/chimes", utils.GetChimes)
-	http.HandleFunc("/upload", utils.UploadChime)
-	http.HandleFunc("/delete-chime", utils.DeleteChimeHandler)*/
+	//Chimes
+	http.HandleFunc("/chimes", chimes.Get(utils.Database))
+	http.HandleFunc("/upload", chimes.UploadChime(utils.Database))
+	http.HandleFunc("/delete-chime", chimes.Delete(utils.Database))
 
 	//Doorbell
 	http.HandleFunc("/update-doorbell", doorbell.UpdateDoorbellSettings(utils.Database))
