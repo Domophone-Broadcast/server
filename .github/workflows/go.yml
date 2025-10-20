@@ -28,8 +28,7 @@ jobs:
           GOARCH: amd64
           CGO_ENABLED: 0
         run: |
-          go build -v -ldflags="-s -w" -o myapp-linux-amd64 ./cmd/server
-          # Si votre main est à la racine, utilisez : go build -v -ldflags="-s -w" -o server-linux-amd64 .
+          go build -v -ldflags="-s -w" -o server-linux-amd64 ./cmd/server
 
       - name: Upload Linux artifact
         uses: actions/upload-artifact@v4
@@ -71,14 +70,23 @@ jobs:
         with:
           go-version: '1.24.4'
 
+      - name: Install MinGW (for CGO)
+        shell: pwsh
+        run: |
+          choco install mingw -y
+          refreshenv
+          gcc --version
+
       - name: Build
         env:
           GOOS: windows
           GOARCH: amd64
-          CGO_ENABLED: 0
+          CGO_ENABLED: 1
         shell: pwsh
         run: |
           go build -v -ldflags="-s -w" -o server-windows-amd64.exe ./cmd/server
+          # Vérification CGO : un petit test pour confirmer
+          echo "CGO_ENABLED: $env:CGO_ENABLED"
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
