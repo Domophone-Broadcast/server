@@ -15,8 +15,6 @@ var (
 	logger = utils.NewLogger("MAIN")
 )
 
-// var logger = log.New(os.Stdout, "domophone: ", log.LstdFlags)
-
 func main() {
 	if !utils.FileExists(utils.Paths.BaseDir) {
 		utils.GenerateServerDefaults()
