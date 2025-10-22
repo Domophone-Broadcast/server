@@ -8,16 +8,21 @@ import (
 	"server/features/device"
 	"time"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
 type Alarm struct {
-	Name     string `json:"name"`
-	Hour     int    `json:"hour"`
-	Min      int    `json:"min"`
-	Weekdays []int  `gorm:"serializer:json" json:"weekdays"`
-	Chime    string `json:"chime"`
-	ID       string `gorm:"primaryKey" json:"id"`
+	Name     string    `json:"name"`
+	Hour     int       `json:"hour"`
+	Min      int       `json:"min"`
+	Weekdays []int     `gorm:"serializer:json" json:"weekdays"`
+	Chime    string    `json:"chime"`
+	ID       uuid.UUID `gorm:"primaryKey" json:"id"`
+}
+
+type DeleteForm struct {
+	ID uuid.UUID `json:"id"`
 }
 
 type BellFeatureConfig struct {
@@ -33,42 +38,82 @@ type Alarms struct {
 	Alarms []Alarm `json:"alarms"`
 }
 
-// POST AddNew
-func AddNew(db *gorm.DB) http.HandlerFunc {
+func Handler(db *gorm.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS, PUT, PATCH, DELETE")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+
+		switch r.Method {
+		case http.MethodGet:
+			get(db, w, r)
+		case http.MethodPost:
+			addNew(db, w, r)
+		case http.MethodDelete:
+			remove(db, w, r)
+		case http.MethodPut, http.MethodPatch:
+			//
+		case http.MethodOptions:
+			w.WriteHeader(http.StatusOK)
+		default:
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-			return
 		}
-
-		body, err := io.ReadAll(r.Body)
-		if err != nil {
-			http.Error(w, "Error reading body", http.StatusBadRequest)
-			return
-		}
-		defer r.Body.Close()
-
-		var alarm Alarm
-
-		err = json.Unmarshal(body, &alarm)
-		if err != nil {
-			http.Error(w, "Error parsing body", http.StatusBadRequest)
-			return
-		}
-
-		db.Create(&alarm)
-
-		log.Printf("Added alarm %s to server with time : %s:%s", alarm.Name, alarm.Hour, alarm.Min)
-
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("New alarm added to server"))
 	}
 }
 
+// POST AddNew
+func addNew(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "Error reading body", http.StatusBadRequest)
+		return
+	}
+	defer r.Body.Close()
+
+	var alarm Alarm
+
+	alarm.ID = uuid.New()
+
+	err = json.Unmarshal(body, &alarm)
+	if err != nil {
+		http.Error(w, "Error parsing body", http.StatusBadRequest)
+		return
+	}
+
+	db.Create(&alarm)
+
+	log.Printf("Added alarm %s to server with time : %s:%s", alarm.Name, alarm.Hour, alarm.Min)
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("New alarm added to server"))
+
+}
+
 // DELETE remove an alarm
-func (alarms *Alarms) Remove(id int, db *gorm.DB) {
-	var alarm []Alarm
-	db.Delete(&alarm, id)
+func remove(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodDelete {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	}
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "Error reading body", http.StatusBadRequest)
+		return
+	}
+	defer r.Body.Close()
+
+	var form DeleteForm
+	json.Unmarshal(body, &form)
+
+	db.Where("id = ?", form.ID).Delete(&Alarm{})
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Deleted alarm with id  " + form.ID.String()))
+
 }
 
 func checkAlarms(alarms []Alarm, devices []device.Device) {
@@ -82,7 +127,7 @@ func checkAlarms(alarms []Alarm, devices []device.Device) {
 		if alarm.Hour == hour && alarm.Min == min {
 			for _, day := range alarm.Weekdays {
 				if day == weekday {
-					logger.Success("Playing: %s", alarm.Name)
+					logger.Infof("Playing: %d", alarm.Name)
 					if alarm.Chime != "" {
 						device.Play(devices, alarm.Chime)
 					}
@@ -119,14 +164,13 @@ func StartAlarmChecker(db *gorm.DB) {
 	}
 }
 
-func GetAlarms(db *gorm.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		var alarms []Alarm
+func get(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
+	var alarms []Alarm
 
-		db.Find(&alarms)
+	db.Find(&alarms)
 
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		json.NewEncoder(w).Encode(alarms)
-	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	json.NewEncoder(w).Encode(alarms)
+
 }

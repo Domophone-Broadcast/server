@@ -1,5 +1,15 @@
 package device
 
-import "server/utils"
+import (
+	"os"
+	"time"
 
-var logger = utils.NewLogger("DEVICE")
+	"github.com/charmbracelet/log"
+)
+
+var logger = log.NewWithOptions(os.Stderr, log.Options{
+	ReportCaller:    true,
+	ReportTimestamp: true,
+	TimeFormat:      time.Kitchen,
+	Prefix:          "device",
+})

@@ -1,17 +1,27 @@
 ### POST add bell to server
-POST http://localhost:8080/alarms/add
+POST http://localhost:8080/alarms
 Content-Type: application/json
 
 {
-  "name" : "Réveil",
-  "hour" : 8,
-  "min" : 0,
-  "weekdays" : [0,1,2,3],
-  "chime" : "default.wav"
+  "name" : "Début de la soirée",
+  "hour" : 18,
+  "min" : 30,
+  "weekdays" : [0,1,2,3,4,5,6],
+  "chime" : "night.wav"
 }
 
 ### GET Alarms
-
 GET http://localhost:8080/alarms
 
-###
+### DELETE Alarms
+
+DELETE  http://localhost:8080/alarms
+Content-type: application/json
+
+{
+  "id": "e2985cdb-7fa3-4c8c-a2e4-70ee9fc60b78"
+}
+
+### OPTION Alarms
+
+OPTIONS http://localhost:8080/alarms

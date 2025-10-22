@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"time"
+
+	"github.com/charmbracelet/log"
 )
 
 const (
@@ -23,7 +25,12 @@ const (
 
 var (
 	// logger for logging in UTILS
-	logger = NewLogger("UTILS")
+	logger = log.NewWithOptions(os.Stderr, log.Options{
+		ReportCaller:    true,
+		ReportTimestamp: true,
+		TimeFormat:      time.Kitchen,
+		Prefix:          "utils",
+	})
 
 	// uploadDir for the chimes upload directory
 	uploadDir = Paths.ChimesDir

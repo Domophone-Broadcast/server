@@ -17,5 +17,5 @@ func InitDB() {
 		logger.Error("Failed to connect database")
 		panic("failed to connect database")
 	}
-	logger.Success("Connected to database")
+	logger.Info("Connected to database")
 }

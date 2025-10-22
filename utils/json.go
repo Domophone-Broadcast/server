@@ -87,31 +87,6 @@ func UpdateDoorbellJson(chime string, groups string, defaultChime bool, ledColor
 	WriteJSONFile(Paths.GetConfigPath("doorbell.json"), config)
 }
 
-func addChimeEntry(chimeName string) {
-	paths := GetServerPaths()
-	chimesFile := paths.GetConfigPath("chimes.json")
-
-	chimes := make(map[string]string)
-	if data, err := os.ReadFile(chimesFile); err == nil {
-		json.Unmarshal(data, &chimes)
-	}
-
-	chimes[chimeName] = "chimes/" + chimeName
-	WriteJSONFile(chimesFile, chimes)
-	logger.Success("Added chime %s to server : ", chimeName)
-}
-
-func remChimeEntry(chimeName string) {
-	chimesFiles := Paths.GetConfigPath("chimes.json")
-	chimes := make(Chimes)
-	if data, err := os.ReadFile(chimesFiles); err == nil {
-		json.Unmarshal(data, &chimes)
-	}
-	delete(chimes, chimeName)
-	WriteJSONFile(chimesFiles, chimes)
-	logger.Warn("Removed chimes %s from server\n config: ", chimeName)
-}
-
 func WriteJSONFile(path string, data any) {
 	jsonData, err := json.MarshalIndent(data, "", "  ")
 	if err != nil {

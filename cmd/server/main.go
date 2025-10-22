@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"os"
 	"server/features/bell"
 	"server/features/chimes"
 	"server/features/device"
@@ -9,13 +10,20 @@ import (
 	"server/features/groups"
 	"server/shared"
 	"server/utils"
+	"time"
+
+	"github.com/charmbracelet/log"
 )
 
-var (
-	logger = utils.NewLogger("MAIN")
-)
+var logger = log.NewWithOptions(os.Stderr, log.Options{
+	ReportCaller:    true,
+	ReportTimestamp: true,
+	TimeFormat:      time.Kitchen,
+	Prefix:          "main",
+})
 
 func main() {
+
 	if !utils.FileExists(utils.Paths.BaseDir) {
 		utils.GenerateServerDefaults()
 	}
@@ -24,22 +32,7 @@ func main() {
 
 	utils.Database.AutoMigrate(&shared.Doorbell{}, &device.Device{}, &groups.Group{}, &bell.Alarm{}, &chimes.Chime{})
 
-	var alarms []bell.Alarm
-	utils.Database.Find(&alarms)
-
 	go bell.StartAlarmChecker(utils.Database)
-	logger.Info("Loaded alarms:", len(alarms))
-
-	//utils.AddDeviceEntry("192.168.0.100")
-	//
-	//newD := utils.Device{
-	//	IpAdr:  "192.168.0.100",
-	//	Volume: "1.0",
-	//	Name:   "test",
-	//	Groups: []string{},
-	//}
-	//
-	//devices.AddNew(newD)
 
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("Hello World")) })
 
@@ -66,12 +59,10 @@ func main() {
 	http.HandleFunc("/devices/register", device.AddNew(utils.Database))
 
 	//Bell
-	http.HandleFunc("/alarms", bell.GetAlarms(utils.Database))
-	http.HandleFunc("/alarms/add", bell.AddNew(utils.Database))
-	//http.HandleFunc("/alarms/rem", nil)
+	http.HandleFunc("/alarms", bell.Handler(utils.Database))
 
-	logger.Success("Starting server at port http://localhost:8080")
+	logger.Info("Server started", "adress", "http://localhost:8080")
 
-	logger.Success(http.ListenAndServe(":8080", nil))
+	logger.Info(http.ListenAndServe(":8080", nil))
 
 }

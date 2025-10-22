@@ -1,6 +1,21 @@
 package bell
 
-import "server/utils"
+import (
+	"os"
+	"time"
 
-var tickerLogger = utils.NewLogger("TICKER")
-var logger = utils.NewLogger("BELL")
+	"github.com/charmbracelet/log"
+)
+
+var tickerLogger = log.NewWithOptions(os.Stderr, log.Options{
+	ReportCaller:    true,
+	ReportTimestamp: true,
+	TimeFormat:      time.Kitchen,
+	Prefix:          "ticker",
+})
+var logger = log.NewWithOptions(os.Stderr, log.Options{
+	ReportCaller:    true,
+	ReportTimestamp: true,
+	TimeFormat:      time.Kitchen,
+	Prefix:          "bell",
+})

@@ -26,7 +26,7 @@ func Upload(devices []Device, file string) {
 
 func Play(devices []Device, audioFile string) {
 	for _, device := range devices {
-		logger.Success("Requested ", "http://"+device.IpAdr+utils.SelectAudio+audioFile)
+		logger.Info("Requested ", "http://"+device.IpAdr+utils.SelectAudio+audioFile)
 		go func() {
 			err := utils.TriggerGet("http://" + device.IpAdr + utils.SelectAudio + audioFile)
 			if err != nil {
@@ -40,7 +40,7 @@ func Play(devices []Device, audioFile string) {
 func PlayWithDefaultAudio(devices []Device) {
 	var dConfig = doorbell.LoadDoorbellConfig(utils.Database)
 	for _, device := range devices {
-		logger.Success("Requested ", "http://"+device.IpAdr+utils.SelectAudio+dConfig.Chime)
+		logger.Info("Requested ", "http://"+device.IpAdr+utils.SelectAudio+dConfig.Chime)
 		go utils.TriggerGet("http://" + device.IpAdr + utils.SelectAudio + dConfig.Chime)
 	}
 	return

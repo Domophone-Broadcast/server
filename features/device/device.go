@@ -59,7 +59,7 @@ func AddNew(db *gorm.DB) http.HandlerFunc {
 
 		db.Create(&device)
 
-		logger.Successf("Added new device %s to server with IP %s", device.Name, device.IpAdr)
+		logger.Infof("Added new device %s to server with IP %s", device.Name, device.IpAdr)
 
 		w.WriteHeader(http.StatusOK)
 	}

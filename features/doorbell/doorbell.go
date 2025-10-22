@@ -5,7 +5,6 @@ import (
 	"io"
 	"net/http"
 	"server/shared"
-	"server/utils"
 
 	"gorm.io/gorm"
 )
@@ -40,11 +39,10 @@ func UpdateDoorbellSettings(db *gorm.DB) http.HandlerFunc {
 }
 
 func LoadDoorbellConfig(db *gorm.DB) shared.Doorbell {
-	dlogger := utils.NewLogger("DOORBELL")
 
 	var config shared.Doorbell
 	db.Find(&config)
-	dlogger.Info("Loaded doorbell config")
+	logger.Info("Loaded doorbell config")
 
 	return config
 }
