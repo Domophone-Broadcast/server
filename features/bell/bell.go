@@ -48,7 +48,7 @@ func Handler(db *gorm.DB) http.HandlerFunc {
 		case http.MethodGet:
 			get(db, w, r)
 		case http.MethodPost:
-			addNew(db, w, r)
+			add(db, w, r)
 		case http.MethodDelete:
 			remove(db, w, r)
 		case http.MethodPut, http.MethodPatch:
@@ -62,7 +62,7 @@ func Handler(db *gorm.DB) http.HandlerFunc {
 }
 
 // POST AddNew
-func addNew(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
+func add(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return

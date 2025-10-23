@@ -120,8 +120,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            artifacts/server-linux-amd64
-            artifacts/server-darwin-amd64
+            artifacts/server-linux-amd64.zip
+            artifacts/server-darwin-amd64.zip
             artifacts/server-windows-amd64.exe
           tag_name: ${{ github.ref_name }}
           name: Release ${{ github.ref_name }}
