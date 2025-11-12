@@ -102,7 +102,7 @@ func WriteJSONFile(path string, data any) {
 
 func GetDoorbellConfig(db *gorm.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var config DoorbellConfig
+		var config shared.Doorbell
 		db.Find(&config)
 
 		w.Header().Set("Content-Type", "application/json")

@@ -34,10 +34,6 @@ type BellFeatureConfig struct {
 	DefaultChime bool `json:"defaultChime"`
 }
 
-type Alarms struct {
-	Alarms []Alarm `json:"alarms"`
-}
-
 func Handler(db *gorm.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")

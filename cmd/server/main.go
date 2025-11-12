@@ -28,6 +28,7 @@ func main() {
 		utils.GenerateServerDefaults()
 	}
 
+	//TODO : Patch InitDB on macos (cannot access to the database)
 	utils.InitDB()
 
 	utils.Database.AutoMigrate(&shared.Doorbell{}, &device.Device{}, &groups.Group{}, &bell.Alarm{}, &chimes.Chime{})
