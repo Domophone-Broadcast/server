@@ -52,21 +52,21 @@ func PlayHandler(db *gorm.DB, specifyChime bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var devices []Device
 		db.Find(&devices)
-		if r.Method != http.MethodPost {
+		if r.Method != http.MethodGet {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
 
-		audioFile := r.URL.Query().Get("file")
-		if audioFile == "" {
-			http.Error(w, "missing 'file' query param", http.StatusBadRequest)
-			return
-		}
+		//		audioFile := r.URL.Query().Get("file")
+		//		if audioFile == "" {
+		//			http.Error(w, "missing 'file' query param", http.StatusBadRequest)
+		//			return
+		//		}
 		go func() {
 			if specifyChime {
-				Play(devices, audioFile)
+				Play(devices, "pet.wav")
 			} else {
-				Play(devices, "summerson.wav")
+				PlayWithDefaultAudio(devices)
 			}
 		}()
 

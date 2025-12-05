@@ -49,6 +49,7 @@ func main() {
 	//Commands
 	http.HandleFunc("/play", device.PlayHandler(utils.Database, true))
 	http.HandleFunc("/play-default", device.PlayHandler(utils.Database, false))
+	http.HandleFunc("/test", device.PlayHandler(utils.Database, false))
 
 	//Groups
 	http.HandleFunc("/groups/name", groups.GetGroupsName(utils.Database))

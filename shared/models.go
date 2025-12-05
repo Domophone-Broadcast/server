@@ -1,8 +1,13 @@
 package shared
 
 type Doorbell struct {
-	Chime        string `json:"chime"`
-	Group        string `json:"group"`
-	DefaultChime bool   `json:"default_chime"`
-	LEDColor     string `json:"led_color"`
+	ID int `gorm:"primaryKey" json:"id"`
+	//Path of the chime wav file
+	Chime string `json:"chime"`
+	//Group of devices
+	Group string `json:"group"`
+	//If the default chime of each device will be played
+	DefaultChime bool `json:"default_chime"`
+	//Color of the led as HEX
+	LEDColor string `json:"led_color"`
 }

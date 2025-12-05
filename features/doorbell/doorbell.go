@@ -30,8 +30,7 @@ func UpdateDoorbellSettings(db *gorm.DB) http.HandlerFunc {
 			return
 		}
 
-		db.First(&doorbell)
-		db.Model(&doorbell).Updates(doorbell)
+		db.Model(&doorbell).Where("id = ?", 1).Updates(doorbell)
 
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte("Updated settings of doorbell feature"))
