@@ -1,4 +1,25 @@
 ### GET request to example server
-GET http://localhost:8080/devices
+GET http://localhost:8080/device
 
-###
+### PATCH Device
+
+PATCH http://localhost:8080/device
+Content-Type: application/json
+
+{
+  "volume": 1,
+  "ip_adr": "192.168.0.142//",
+  "name": "DOMO-HP01",
+  "groups": null,
+  "id": 1
+}
+
+### POST Device
+
+POST http://localhost:8080/device
+Content-Type: application/json
+
+{
+  "ip_adr": "192.168.0.999//",
+  "name": "DOMO-HP99"
+}

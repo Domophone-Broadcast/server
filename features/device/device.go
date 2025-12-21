@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"server/features/groups"
+	"strconv"
 
 	"gorm.io/gorm"
 
@@ -21,49 +22,67 @@ type Device struct {
 
 var devices []Device
 
+func Handler(db *gorm.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS, PUT, PATCH, DELETE")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+
+		switch r.Method {
+		case http.MethodGet:
+			get(db, w, r)
+		case http.MethodPost:
+			add(db, w, r)
+		case http.MethodPatch:
+			patch(db, w, r)
+		case http.MethodDelete:
+		}
+	}
+}
+
 func (device *Device) isExist(db *gorm.DB) bool {
 	var count int64
 	db.Model(&Device{}).Where("ip_adr = ? OR name = ?", device.IpAdr, device.Name).Count(&count)
 	return count < 0
 }
 
-func AddNew(db *gorm.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-			return
-		}
-
-		body, err := io.ReadAll(r.Body)
-		if err != nil {
-			http.Error(w, "Error reading body", http.StatusBadRequest)
-			return
-		}
-		defer r.Body.Close()
-
-		var device Device
-
-		device.Volume = 1.0
-		device.Groups = []groups.Group{}
-
-		err = json.Unmarshal(body, &device)
-		if err != nil {
-			http.Error(w, "Error parsing body", http.StatusBadRequest)
-			return
-		}
-
-		if device.isExist(db) {
-			http.Error(w, "Device already exists", http.StatusBadRequest)
-			return
-		}
-
-		db.Create(&device)
-
-		logger.Infof("Added new device %s to server with IP %s", device.Name, device.IpAdr)
-
-		w.WriteHeader(http.StatusOK)
+func add(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
 	}
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "Error reading body", http.StatusBadRequest)
+		return
+	}
+	defer r.Body.Close()
+
+	var device Device
+
+	device.Volume = 1.0
+	device.Groups = []groups.Group{}
+
+	err = json.Unmarshal(body, &device)
+	if err != nil {
+		http.Error(w, "Error parsing body", http.StatusBadRequest)
+		return
+	}
+
+	if device.isExist(db) {
+		http.Error(w, "Device already exists", http.StatusBadRequest)
+		return
+	}
+
+	db.Create(&device)
+
+	logger.Infof("Added new device %s to server with IP %s", device.Name, device.IpAdr)
+
+	w.WriteHeader(http.StatusOK)
 }
+
+//For the next functions, "GET" will return an http response and "FIND" will return an object.
 
 func FindDeviceByIP(ipAddress string, devices []Device) *Device {
 	for _, device := range devices {
@@ -75,18 +94,34 @@ func FindDeviceByIP(ipAddress string, devices []Device) *Device {
 	return nil
 }
 
-// GET GetDevices
-func GetDevices(db *gorm.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		var devices []Device
-		err := db.Find(&devices)
-		if err != nil {
-			http.Error(w, "Error reading devices tab", http.StatusInternalServerError)
-		}
+func getDeviceByID(db *gorm.DB, w http.ResponseWriter, r *http.Request, id int) {
+	var device Device
+
+	db.Where("id = ?", id).First(&device)
+
+	deviceJson, _ := json.MarshalIndent(device, "", "  ")
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	w.Write(deviceJson)
+}
+
+// GET get
+func get(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
+	var devices []Device
+
+	idStr := r.URL.Query().Get("id")
+	if idStr != "" {
+		id, _ := strconv.Atoi(idStr)
+		getDeviceByID(db, w, r, id)
+	} else {
+		_ = db.Find(&devices)
+		//if err != nil {
+		//	http.Error(w, "Error reading devices tab", http.StatusInternalServerError)
+		//}
 
 		devicesJson, err_marshal := json.MarshalIndent(devices, "", "  ")
 		if err_marshal != nil {
-			fmt.Printf("Error marshalling json: %v\n", err)
+			fmt.Printf("Error marshalling json: %v\n", "")
 			return
 		}
 
@@ -94,5 +129,35 @@ func GetDevices(db *gorm.DB) http.HandlerFunc {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Write(devicesJson)
 	}
+}
 
+func patch(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
+	//idStr := r.URL.Query().Get("id")
+	//id, _ := strconv.Atoi(idStr)
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "Error reading body", http.StatusBadRequest)
+		return
+	}
+	defer r.Body.Close()
+
+	var device Device
+
+	err = json.Unmarshal(body, &device)
+	if err != nil {
+		http.Error(w, "Error parsing body", http.StatusBadRequest)
+		return
+	}
+
+	if device.isExist(db) {
+		http.Error(w, "Device already exists", http.StatusBadRequest)
+		return
+	}
+
+	db.Model(&device).Updates(device)
+
+	logger.Infof("Added new device %s to server with IP %s", device.Name, device.IpAdr)
+
+	w.WriteHeader(http.StatusOK)
 }

@@ -57,12 +57,11 @@ func main() {
 	http.HandleFunc("/groups/add", groups.AddNew(utils.Database))
 
 	//Devices
-	http.HandleFunc("/devices", device.GetDevices(utils.Database))
-	http.HandleFunc("/devices/register", device.AddNew(utils.Database))
-
+	http.HandleFunc("/device", device.Handler(utils.Database))
 	//Bell
 	http.HandleFunc("/alarms", bell.Handler(utils.Database))
 
+	logger.Info("Latest server loaded")
 	logger.Info("Server started", "adress", "http://localhost:8080")
 
 	logger.Info(http.ListenAndServe(":8080", nil))

@@ -2,14 +2,16 @@ package device
 
 import (
 	"net/http"
-	"server/features/doorbell"
+	"server/shared"
 	"server/utils"
 	"sync"
 
 	"gorm.io/gorm"
 )
 
-func Upload(devices []Device, file string) {
+func Upload(db *gorm.DB, file string) error {
+	var devices []Device
+	db.Find(&devices)
 	var wg sync.WaitGroup
 	for _, device := range devices {
 		wg.Add(1)
@@ -22,6 +24,7 @@ func Upload(devices []Device, file string) {
 		}(device.IpAdr)
 	}
 	wg.Wait()
+	return nil
 }
 
 func Play(devices []Device, audioFile string) {
@@ -38,10 +41,9 @@ func Play(devices []Device, audioFile string) {
 }
 
 func PlayWithDefaultAudio(devices []Device) {
-	var dConfig = doorbell.LoadDoorbellConfig(utils.Database)
 	for _, device := range devices {
-		logger.Info("Requested ", "http://"+device.IpAdr+utils.SelectAudio+dConfig.Chime)
-		go utils.TriggerGet("http://" + device.IpAdr + utils.SelectAudio + dConfig.Chime)
+		logger.Info("Requested ", "http://"+device.IpAdr+utils.SelectAudio)
+		go utils.TriggerGet("http://" + device.IpAdr + utils.SelectAudio)
 	}
 	return
 }
@@ -56,17 +58,14 @@ func PlayHandler(db *gorm.DB, specifyChime bool) http.HandlerFunc {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-
-		//		audioFile := r.URL.Query().Get("file")
-		//		if audioFile == "" {
-		//			http.Error(w, "missing 'file' query param", http.StatusBadRequest)
-		//			return
-		//		}
 		go func() {
 			if specifyChime {
-				Play(devices, "pet.wav")
+				chime := r.URL.Query().Get("file")
+				Play(devices, chime)
 			} else {
-				PlayWithDefaultAudio(devices)
+				var config shared.Doorbell
+				db.Find(&config)
+				Play(devices, config.Chime)
 			}
 		}()
 

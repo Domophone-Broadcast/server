@@ -57,7 +57,7 @@ func Handler(db *gorm.DB) http.HandlerFunc {
 	}
 }
 
-// POST AddNew
+// POST add
 func add(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)

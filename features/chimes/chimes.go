@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"server/features/device"
 	"server/utils"
 
 	"gorm.io/gorm"
@@ -63,7 +64,7 @@ func UploadChime(db *gorm.DB) http.HandlerFunc {
 
 		db.Create(&chime)
 
-		err = utils.UploadDevice(utils.Paths.GetChimePath(chime.Name), "http://192.168.0.129/upload")
+		err = device.Upload(db, utils.Paths.GetChimePath(chime.Name))
 
 		if err != nil {
 			logger.Errorf("Error uploading chime: %v", err)
