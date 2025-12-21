@@ -99,12 +99,11 @@ func Delete(db *gorm.DB) http.HandlerFunc {
 			return
 		}
 
-		db.Where("name = ?", name).Delete(&Chime{})
+		var devices []device.Device
+		db.Find(&devices)
+		device.DeleteFileOnEach(devices, name)
 
-		go func() {
-			//TODO
-			//Start remove on each device
-		}()
+		db.Where("name = ?", name).Delete(&Chime{})
 
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte("Deleted Chime " + name))

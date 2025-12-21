@@ -21,6 +21,7 @@ const (
 
 	// UploadFile for uploading a file on a device
 	UploadFile = "/upload"
+	DeleteFile = "/delete?file="
 )
 
 var (

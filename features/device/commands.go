@@ -48,6 +48,13 @@ func PlayWithDefaultAudio(devices []Device) {
 	return
 }
 
+func DeleteFileOnEach(devices []Device, filename string) {
+	for _, device := range devices {
+		logger.Info("Requested" + "http://" + device.IpAdr + utils.DeleteFile + filename)
+		go utils.TriggerGet("http://" + device.IpAdr + utils.DeleteFile + filename)
+	}
+}
+
 // PlayHandler handles requests to play audio on loudspeakers.
 // SpecifyChime indicates whether the chime to be played will be specified in the request or if the default one will be used.
 func PlayHandler(db *gorm.DB, specifyChime bool) http.HandlerFunc {

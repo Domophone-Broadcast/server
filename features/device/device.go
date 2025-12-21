@@ -13,9 +13,10 @@ import (
 )
 
 type Device struct {
-	Volume float64        `json:"volume"`
-	IpAdr  string         `json:"ip_adr"`
-	Name   string         `json:"name"`
+	Volume float64 `json:"volume"`
+	IpAdr  string  `json:"ip_adr"`
+	Name   string  `json:"name"`
+	//TODO Groups or string tab of group names ?
 	Groups []groups.Group `gorm:"many2many:device_groups" json:"groups"`
 	ID     uint           `gorm:"primaryKey" json:"id"`
 }
