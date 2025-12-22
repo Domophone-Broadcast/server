@@ -38,13 +38,10 @@ func main() {
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("Hello World")) })
 
 	//Chimes
-	http.HandleFunc("/chimes", chimes.Get(utils.Database))
-	http.HandleFunc("/upload", chimes.UploadChime(utils.Database))
-	http.HandleFunc("/delete-chime", chimes.Delete(utils.Database))
+	http.HandleFunc("/chime", chimes.Handler(utils.Database))
 
 	//Doorbell
-	http.HandleFunc("/update-doorbell", doorbell.UpdateDoorbellSettings(utils.Database))
-	http.HandleFunc("/get-dconfig", utils.GetDoorbellConfig(utils.Database))
+	http.HandleFunc("/doorbell", doorbell.Handler(utils.Database))
 
 	//Commands
 	http.HandleFunc("/play", device.PlayHandler(utils.Database, true))

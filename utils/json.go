@@ -4,11 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
-	"net/http"
 	"os"
 	"server/shared"
-
-	"gorm.io/gorm"
 )
 
 type Chimes map[string]string
@@ -97,16 +94,5 @@ func WriteJSONFile(path string, data any) {
 	if err := os.WriteFile(path, jsonData, 0644); err != nil {
 		fmt.Printf("Error writing json: %v\n", err)
 		return
-	}
-}
-
-func GetDoorbellConfig(db *gorm.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		var config shared.Doorbell
-		db.Find(&config)
-
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		json.NewEncoder(w).Encode(config)
 	}
 }
