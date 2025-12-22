@@ -61,7 +61,7 @@ func main() {
 	http.HandleFunc("/alarms", bell.Handler(utils.Database))
 
 	//Instant_buttons
-	http.HandleFunc("/instant_buttons/{$}", instant_buttons.GetHandler(utils.Database))
+	http.HandleFunc("/instant_buttons/", instant_buttons.GetHandler(utils.Database))
 
 	logger.Info("Latest server loaded")
 	logger.Info("Server started", "adress", "http://localhost:8080")
