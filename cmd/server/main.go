@@ -8,6 +8,7 @@ import (
 	"server/features/device"
 	"server/features/doorbell"
 	"server/features/groups"
+	"server/features/instant_buttons"
 	"server/shared"
 	"server/utils"
 	"time"
@@ -55,8 +56,12 @@ func main() {
 
 	//Devices
 	http.HandleFunc("/device", device.Handler(utils.Database))
+
 	//Bell
 	http.HandleFunc("/alarms", bell.Handler(utils.Database))
+
+	//Instant_buttons
+	http.HandleFunc("/instant_buttons/{$}", instant_buttons.GetHandler(utils.Database))
 
 	logger.Info("Latest server loaded")
 	logger.Info("Server started", "adress", "http://localhost:8080")

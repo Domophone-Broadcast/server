@@ -1,0 +1,83 @@
+:root {
+  --transparent_button_small_sprite:url("/instant_buttons/media/images/transparent_button_small_sprite.png");
+  --transparent_button_small_shadow:url("/instant_buttons/media/images/transparent_button_small_shadow.png");
+}
+
+body{
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Liberation Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    background-color: rgb(21, 32, 43);
+}
+
+.instants {
+    margin: 30px 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 30px 10px;
+    justify-content: center;
+}
+
+.instant {
+    position:relative;
+    vertical-align:top;
+    width: 94px;
+    text-align: center;
+    word-wrap: break-word;
+}
+
+.small-button {
+    width: 94px;
+    height: 89px;
+    position: absolute;
+    background: var(--transparent_button_small_sprite) no-repeat;
+    background-position: -5px -5px;
+    border: 0;
+    display: block;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.small-button:focus {
+    background: var(--transparent_button_small_sprite) no-repeat;
+    background-position: -5px -5px;
+}
+
+.small-button:active {
+    background: var(--transparent_button_small_sprite) no-repeat;
+    background-position: -109px -5px;
+}
+
+.small-button-background {
+    width: 86px;
+    height: 84px;
+    margin-top: 3px;
+    margin-left: 3px;
+    position: absolute;
+}
+
+.small-button-shadow {
+    width: 94px;
+    height: 89px;
+    margin-bottom:5px;
+    background: var(--transparent_button_small_shadow) no-repeat;
+}
+
+.circle {
+	border-radius: 50%;
+}
+
+.instant-link {
+    font-size: 14px;
+    text-decoration: underline; 
+    display: block;
+    line-height: 1.4em;
+    height: 2.8em;
+    overflow: hidden;
+}
+
+.link-secondary {
+    color: #eeeeee;
+}
+
+
+.link-secondary:focus, .link-secondary:hover{
+    color: #4e4e4e;
+}
