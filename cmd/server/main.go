@@ -8,6 +8,7 @@ import (
 	"server/features/device"
 	"server/features/doorbell"
 	"server/features/groups"
+	"server/features/instant_buttons"
 	"server/shared"
 	"server/utils"
 	"time"
@@ -30,9 +31,9 @@ func main() {
 
 	//TODO : Patch InitDB on macos (cannot access to the database)
 	utils.InitDB()
-
+	
 	utils.Database.AutoMigrate(&shared.Doorbell{}, &device.Device{}, &groups.Group{}, &bell.Alarm{}, &chimes.Chime{})
-
+	
 	go bell.StartAlarmChecker(utils.Database)
 
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("Hello World")) })
@@ -55,8 +56,12 @@ func main() {
 
 	//Devices
 	http.HandleFunc("/device", device.Handler(utils.Database))
+
 	//Bell
 	http.HandleFunc("/alarms", bell.Handler(utils.Database))
+
+	//Instant_buttons
+	http.HandleFunc("/instant_buttons/", instant_buttons.GetHandler(utils.Database))
 
 	logger.Info("Latest server loaded")
 	logger.Info("Server started", "adress", "http://localhost:8080")
