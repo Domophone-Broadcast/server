@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"gorm.io/gorm"
 	"os"
-	"fmt"
 )
 
 func GetHandler(db *gorm.DB) http.HandlerFunc {
