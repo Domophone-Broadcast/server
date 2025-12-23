@@ -16,7 +16,6 @@ func GetHandler(db *gorm.DB) http.HandlerFunc {
     	    fmt.Println(err)
     	    os.Exit(1)
     	}
-		fmt.Println(pwd+"/../../features/instant_buttons/"+file_name)
-		http.ServeFile(w, r, pwd+"/../../features/instant_buttons/"+file_name)
+		http.ServeFile(w, r, pwd+"/features/instant_buttons/"+file_name)
 	}
 }
