@@ -6,10 +6,12 @@ import (
 	"net/http"
 	"gorm.io/gorm"
 	"os"
+	"fmt"
 )
 
 func GetHandler(db *gorm.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		fmt.Println("test instant_buttons")
 		file_name :=strings.Join(strings.Split(r.URL.Path, "/")[2:], "/")
 		pwd, err := os.Getwd()
     	if err != nil {
