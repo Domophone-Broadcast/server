@@ -107,19 +107,26 @@ func Delete(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	name := r.URL.Query().Get("name")
-	if name == "" {
-		http.Error(w, "Parameter 'name' is required", http.StatusBadRequest)
-		return
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "Error reading body", http.StatusBadRequest)
+	}
+	defer r.Body.Close()
+
+	var chime Chime
+
+	err = json.Unmarshal(body, &chime)
+	if err != nil {
+		http.Error(w, "Error parsing body", http.StatusBadRequest)
 	}
 
 	var devices []device.Device
 	db.Find(&devices)
-	device.DeleteFileOnEach(devices, name)
+	device.DeleteFileOnEach(devices, chime.Name)
 
-	db.Where("name = ?", name).Delete(&Chime{})
+	db.Model(&chime).Delete(chime)
 
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Deleted Chime " + name))
-	logger.Warn("Deleted Chime " + name)
+	w.Write([]byte("Deleted Chime " + chime.Name))
+	logger.Warn("Deleted Chime " + chime.Name)
 }

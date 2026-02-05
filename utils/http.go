@@ -27,9 +27,8 @@ const (
 var (
 	// logger for logging in UTILS
 	logger = log.NewWithOptions(os.Stderr, log.Options{
-		ReportCaller:    true,
 		ReportTimestamp: true,
-		TimeFormat:      time.Kitchen,
+		TimeFormat:      time.DateTime,
 		Prefix:          "utils",
 	})
 

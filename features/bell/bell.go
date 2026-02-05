@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"server/features/device"
+	"server/utils"
 	"time"
 
 	"github.com/google/uuid"
@@ -123,12 +124,12 @@ func checkAlarms(alarms []Alarm, devices []device.Device) {
 		if alarm.Hour == hour && alarm.Min == min {
 			for _, day := range alarm.Weekdays {
 				if day == weekday {
-					logger.Infof("Playing: %d", alarm.Name)
-					if alarm.Chime != "" {
-						device.Play(devices, alarm.Chime)
-					}
-					device.PlayWithDefaultAudio(devices)
-					break
+					logger.Infof("Playing: %d", string(alarm.Name))
+					//if alarm.Chime != "" {
+					//	device.PlayHandler(utils.Database, false)
+					//}
+					device.PlayHandler(utils.Database, false)
+					//break
 				}
 			}
 		}

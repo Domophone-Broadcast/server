@@ -17,9 +17,8 @@ import (
 )
 
 var logger = log.NewWithOptions(os.Stderr, log.Options{
-	ReportCaller:    true,
 	ReportTimestamp: true,
-	TimeFormat:      time.Kitchen,
+	TimeFormat:      time.DateTime,
 	Prefix:          "main",
 })
 
@@ -31,9 +30,9 @@ func main() {
 
 	//TODO : Patch InitDB on macos (cannot access to the database)
 	utils.InitDB()
-	
+
 	utils.Database.AutoMigrate(&shared.Doorbell{}, &device.Device{}, &groups.Group{}, &bell.Alarm{}, &chimes.Chime{})
-	
+
 	go bell.StartAlarmChecker(utils.Database)
 
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("Hello World")) })
@@ -51,7 +50,7 @@ func main() {
 
 	//Groups
 	http.HandleFunc("/groups/name", groups.GetGroupsName(utils.Database))
-	http.HandleFunc("/groups", groups.GetGroups(utils.Database))
+	http.HandleFunc("/group", groups.GetGroups(utils.Database))
 	http.HandleFunc("/groups/add", groups.AddNew(utils.Database))
 
 	//Devices
