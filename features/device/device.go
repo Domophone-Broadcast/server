@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"server/features/groups"
 	"strconv"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -13,12 +14,19 @@ import (
 )
 
 type Device struct {
-	Volume float64 `json:"volume"`
-	IpAdr  string  `json:"ip_adr"`
-	Name   string  `json:"name"`
+	//Device settings
+	Volume   float64 `json:"volume"`
+	ServerIP string  `json:"server_ip"`
+
+	//Server info
+	IpAdr string `json:"ip_adr"`
+	Name  string `json:"name"`
 	//TODO Groups or string tab of group names ?
-	Groups []groups.Group `gorm:"many2many:device_groups" json:"groups"`
-	ID     uint           `gorm:"primaryKey" json:"id"`
+	Groups    []groups.Group `gorm:"many2many:device_groups" json:"groups"`
+	Status    bool           `json:"status"`
+	FirstSeen int64          `json:"first_seen"`
+	LastSeen  int64          `json:"last_seen"`
+	ID        uint           `gorm:"primaryKey" json:"id"`
 }
 
 var devices []Device
@@ -26,7 +34,7 @@ var devices []Device
 func Handler(db *gorm.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS, PUT, PATCH, DELETE")
+		w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS, PATCH, DELETE")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 
 		switch r.Method {
@@ -115,10 +123,11 @@ func get(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 		id, _ := strconv.Atoi(idStr)
 		getDeviceByID(db, w, r, id)
 	} else {
-		_ = db.Find(&devices)
-		//if err != nil {
-		//	http.Error(w, "Error reading devices tab", http.StatusInternalServerError)
-		//}
+		result := db.Find(&devices)
+		if result.Error != nil {
+			http.Error(w, "Error reading devices tab", http.StatusInternalServerError)
+			logger.Errorf("Error reading devices tab: %v", result.Error)
+		}
 
 		devicesJson, err_marshal := json.MarshalIndent(devices, "", "  ")
 		if err_marshal != nil {
@@ -161,4 +170,28 @@ func patch(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 	logger.Infof("Added new device %s to server with IP %s", device.Name, device.IpAdr)
 
 	w.WriteHeader(http.StatusOK)
+}
+
+func checkStatus(db *gorm.DB) {
+	var devices []Device
+	err := db.Find(&devices)
+	if err != nil {
+		logger.Errorf("Error finding devices in db %v", err)
+		return
+	}
+
+	client := http.Client{Timeout: time.Second * 2}
+
+	for _, device := range devices {
+		resp, err := client.Head("http://" + device.IpAdr)
+		isNowWorking := (err != nil || resp.StatusCode == http.StatusNotModified || resp.StatusCode == http.StatusOK)
+
+		updates := make(map[string]interface{})
+		updates["status"] = isNowWorking
+		if isNowWorking {
+			updates["last_seen"] = time.Now().Unix()
+		}
+
+		db.Model(&device).Updates(updates)
+	}
 }

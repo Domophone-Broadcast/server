@@ -2,6 +2,7 @@ package device
 
 import (
 	"net/http"
+	"server/network"
 	"server/shared"
 	"server/utils"
 	"sync"
@@ -55,6 +56,12 @@ func DeleteFileOnEach(devices []Device, filename string) {
 	}
 }
 
+func SendPlay() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+
+	}
+}
+
 // PlayHandler handles requests to play audio on loudspeakers.
 // SpecifyChime indicates whether the chime to be played will be specified in the request or if the default one will be used.
 func PlayHandler(db *gorm.DB, specifyChime bool) http.HandlerFunc {
@@ -65,16 +72,23 @@ func PlayHandler(db *gorm.DB, specifyChime bool) http.HandlerFunc {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-		go func() {
-			if specifyChime {
-				chime := r.URL.Query().Get("file")
-				Play(devices, chime)
-			} else {
-				var config shared.Doorbell
-				db.Find(&config)
-				Play(devices, config.Chime)
+		if specifyChime {
+			logger.Info("Sending play")
+			message := "PLAY " + r.URL.Query().Get("file")
+			_, err := network.UdpConn.WriteToUDP([]byte(message), network.BroadcastAdrr)
+			if err != nil {
+				panic(err)
 			}
-		}()
+		} else {
+			var config shared.Doorbell
+			db.Find(&config)
+			logger.Info("Sending play")
+			message := "PLAY " + config.Chime
+			_, err := network.UdpConn.WriteToUDP([]byte(message), network.BroadcastAdrr)
+			if err != nil {
+				panic(err)
+			}
+		}
 
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte("Playing on all devices"))
