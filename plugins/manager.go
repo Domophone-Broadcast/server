@@ -1,8 +1,9 @@
-package lua
+package plugins
 
 import (
 	"os"
 	"path/filepath"
+	"server/features/device"
 
 	"github.com/dop251/goja"
 )
@@ -36,18 +37,25 @@ func RegisterManager() *Manager {
 
 func (m *Manager) registerAll() {
 	Register(m.VM)
+	device.Register(m.VM)
 }
 
 func (m *Manager) registerEvents() {
-	m.VM.Set("onDoorbell", func(call goja.FunctionCall) goja.Value {
-		fn, ok := goja.AssertFunction(call.Argument(0))
-		if !ok {
-			panic(m.VM.NewTypeError("must be a function"))
-		}
+	events := []string{"onDoorbell", "onDeviceUpdate", "onInit"}
 
-		m.callbacks["onDoorbell"] = append(m.callbacks["onDoorbell"], fn)
-		return goja.Undefined()
-	})
+	for _, event := range events {
+		eventName := event
+		m.VM.Set(eventName, func(call goja.FunctionCall) goja.Value {
+			fn, ok := goja.AssertFunction(call.Argument(0))
+			if !ok {
+				panic(m.VM.NewTypeError("arg must be a function"))
+			}
+
+			m.callbacks[eventName] = append(m.callbacks[eventName], fn)
+			return goja.Undefined()
+		})
+	}
+
 }
 
 func (m *Manager) Emit(event string, args ...interface{}) {
