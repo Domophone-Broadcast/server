@@ -19,6 +19,7 @@ type ServerPaths struct {
 	LogsDir     string
 	DataDir     string
 	DevicesData string
+	Plugins     string
 }
 
 func GetServerPaths() ServerPaths {
@@ -56,6 +57,7 @@ func GetServerPaths() ServerPaths {
 		LogsDir:     filepath.Join(baseDir, "logs"),
 		DataDir:     filepath.Join(baseDir, "data"),
 		DevicesData: filepath.Join(baseDir, "data", "devices"),
+		Plugins:     filepath.Join(baseDir, "plugins"),
 	}
 }
 
@@ -85,6 +87,7 @@ func (sp ServerPaths) CreateServerDirectories() error {
 		sp.LogsDir,
 		sp.DataDir,
 		sp.DevicesData,
+		sp.Plugins,
 	}
 
 	for _, dir := range dirs {

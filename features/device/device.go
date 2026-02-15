@@ -3,7 +3,7 @@ package device
 import (
 	"encoding/json"
 	"fmt"
-	"server/features/groups"
+	"server/events"
 	"strconv"
 	"time"
 
@@ -15,18 +15,25 @@ import (
 
 type Device struct {
 	//Device settings
-	Volume   float64 `json:"volume"`
-	ServerIP string  `json:"server_ip"`
+	Volume       float64 `json:"volume"`
+	ServerIP     string  `json:"server_ip"`
+	ServerlessOn bool    `json:"serverless_on"`
+	RadioDevice  bool    `json:"radio_device"`
+	StartHour    int     `json:"start_hour"`
+	StartMin     int     `json:"start_min"`
+	StopHour     int     `json:"stop_hour"`
+	StopMin      int     `json:"stop_min"`
+	MulticastIp  string  `json:"multicast_ip"`
 
 	//Server info
 	IpAdr string `json:"ip_adr"`
 	Name  string `json:"name"`
 	//TODO Groups or string tab of group names ?
-	Groups    []groups.Group `gorm:"many2many:device_groups" json:"groups"`
-	Status    bool           `json:"status"`
-	FirstSeen int64          `json:"first_seen"`
-	LastSeen  int64          `json:"last_seen"`
-	ID        uint           `gorm:"primaryKey" json:"id"`
+	Groups    []string `gorm:"serializer:json" json:"groups"`
+	Status    bool     `json:"status"`
+	FirstSeen int64    `json:"first_seen"`
+	LastSeen  int64    `json:"last_seen"`
+	ID        uint     `gorm:"primaryKey" json:"id"`
 }
 
 var devices []Device
@@ -71,7 +78,7 @@ func add(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 	var device Device
 
 	device.Volume = 1.0
-	device.Groups = []groups.Group{}
+	device.Groups = []string{}
 
 	err = json.Unmarshal(body, &device)
 	if err != nil {
@@ -167,7 +174,9 @@ func patch(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 
 	db.Model(&device).Updates(device)
 
-	logger.Infof("Added new device %s to server with IP %s", device.Name, device.IpAdr)
+	logger.Infof("Patched device %s on server with id %s.", device.Name, device.ID)
+
+	events.Global.Emit("onDeviceUpdate", device)
 
 	w.WriteHeader(http.StatusOK)
 }

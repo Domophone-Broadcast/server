@@ -3,12 +3,14 @@ package main
 import (
 	"net/http"
 	"os"
+	"server/events"
 	"server/features/bell"
 	"server/features/chimes"
 	"server/features/device"
 	"server/features/doorbell"
 	"server/features/groups"
 	"server/features/instant_buttons"
+	"server/plugins"
 	"server/shared"
 	"server/utils"
 	"time"
@@ -23,10 +25,13 @@ var logger = log.NewWithOptions(os.Stderr, log.Options{
 })
 
 func main() {
-
 	if !utils.FileExists(utils.Paths.BaseDir) {
 		utils.GenerateServerDefaults()
 	}
+
+	plugins.Init()
+	events.Global = plugins.Instance()
+	plugins.Instance().LoadPlugins(utils.Paths.Plugins)
 
 	//TODO : Patch InitDB on macos (cannot access to the database)
 	utils.InitDB()
@@ -34,6 +39,8 @@ func main() {
 	utils.Database.AutoMigrate(&shared.Doorbell{}, &device.Device{}, &groups.Group{}, &bell.Alarm{}, &chimes.Chime{})
 
 	go bell.StartAlarmChecker(utils.Database)
+
+	events.Global.Emit("onInit")
 
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("Hello World")) })
 

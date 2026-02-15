@@ -28,37 +28,10 @@ func Upload(db *gorm.DB, file string) error {
 	return nil
 }
 
-func Play(devices []Device, audioFile string) {
-	for _, device := range devices {
-		logger.Info("Requested ", "http://"+device.IpAdr+utils.SelectAudio+audioFile)
-		go func() {
-			err := utils.TriggerGet("http://" + device.IpAdr + utils.SelectAudio + audioFile)
-			if err != nil {
-				logger.Errorf("Cannot reach %s : %s", device.IpAdr, err)
-			}
-		}()
-	}
-	return
-}
-
-func PlayWithDefaultAudio(devices []Device) {
-	for _, device := range devices {
-		logger.Info("Requested ", "http://"+device.IpAdr+utils.SelectAudio)
-		go utils.TriggerGet("http://" + device.IpAdr + utils.SelectAudio)
-	}
-	return
-}
-
 func DeleteFileOnEach(devices []Device, filename string) {
 	for _, device := range devices {
 		logger.Info("Requested" + "http://" + device.IpAdr + utils.DeleteFile + filename)
 		go utils.TriggerGet("http://" + device.IpAdr + utils.DeleteFile + filename)
-	}
-}
-
-func SendPlay() http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-
 	}
 }
 
@@ -93,4 +66,8 @@ func PlayHandler(db *gorm.DB, specifyChime bool) http.HandlerFunc {
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte("Playing on all devices"))
 	}
+}
+
+func LoadDevicesConfig(db *gorm.DB) {
+	//TODO
 }
