@@ -195,7 +195,7 @@ func checkStatus(db *gorm.DB) {
 		resp, err := client.Head("http://" + device.IpAdr)
 		isNowWorking := (err != nil || resp.StatusCode == http.StatusNotModified || resp.StatusCode == http.StatusOK)
 
-		updates := make(map[string]interface{})
+		updates := make(map[string]any)
 		updates["status"] = isNowWorking
 		if isNowWorking {
 			updates["last_seen"] = time.Now().Unix()

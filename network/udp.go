@@ -19,7 +19,7 @@ var UdpConn *net.UDPConn
 
 func init() {
 	var err error
-	BroadcastAdrr, err = net.ResolveUDPAddr("udp", "239.255.0.1:8080")
+	BroadcastAdrr, err = net.ResolveUDPAddr("udp", "192.168.0.255:8080")
 	if err != nil {
 		panic(err)
 	}

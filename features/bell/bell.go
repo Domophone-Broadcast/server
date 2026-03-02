@@ -49,7 +49,7 @@ func Handler(db *gorm.DB) http.HandlerFunc {
 		case http.MethodDelete:
 			remove(db, w, r)
 		case http.MethodPut, http.MethodPatch:
-			//
+			//PATCH to edit bell
 		case http.MethodOptions:
 			w.WriteHeader(http.StatusOK)
 		default:
@@ -111,6 +111,10 @@ func remove(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Deleted alarm with id  " + form.ID.String()))
 
+}
+
+func patch(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
+	//TODO
 }
 
 func checkAlarms(alarms []Alarm, devices []device.Device) {

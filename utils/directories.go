@@ -77,6 +77,8 @@ func (sp ServerPaths) GetDataPath(filename string) string {
 	return filepath.Join(sp.DataDir, filename)
 }
 
+func (sp ServerPaths) GetBaseDir() string { return sp.BaseDir }
+
 func (sp ServerPaths) GetChimeDirectory() string { return sp.ChimesDir }
 
 func (sp ServerPaths) CreateServerDirectories() error {

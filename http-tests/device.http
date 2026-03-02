@@ -10,7 +10,8 @@ Content-Type: application/json
   "ssid": "Sylvie_WiFi",
   "server_ip": "192.168.0.224",
   "default_chime": "sultantsofswing.wav",
-  "serverless_on": true,
+  "firmware_version": "v0.0.3",
+  "serverless_on": false,
   "radio_device": false,
   "start_time": [
     7,
@@ -20,8 +21,8 @@ Content-Type: application/json
     21,
     0
   ],
-  "volume": 1,
-  "multicast_ip": "239.255.0.1"
+  "volume": 0.6,
+  "multicast_ip": "192.168.0.255"
 }
 
 ### POST Device

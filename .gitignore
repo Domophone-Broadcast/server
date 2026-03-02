@@ -1,1 +1,4 @@
 /http-tests/http/http-client.private.env.json
+/.idea/
+/builds/
+.DS_Store

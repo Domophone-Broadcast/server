@@ -10,6 +10,7 @@ import (
 	"server/features/doorbell"
 	"server/features/groups"
 	"server/features/instant_buttons"
+	"server/features/update"
 	"server/plugins"
 	"server/shared"
 	"server/utils"
@@ -41,14 +42,19 @@ func main() {
 	go bell.StartAlarmChecker(utils.Database)
 
 	events.Global.Emit("onInit")
+	
+	http.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir(utils.Paths.BaseDir))))
 
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("Hello World")) })
 
+	
+	http.HandleFunc("/update", update.HandleTriggerUpdate)
 	//Chimes
 	http.HandleFunc("/chime", chimes.Handler(utils.Database))
 
 	//Doorbell
 	http.HandleFunc("/doorbell", doorbell.Handler(utils.Database))
+	
 
 	//Commands
 	http.HandleFunc("/play", device.PlayHandler(utils.Database, true))
