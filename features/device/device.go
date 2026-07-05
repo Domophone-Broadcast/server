@@ -109,7 +109,7 @@ func FindDeviceByIP(ipAddress string, devices []Device) *Device {
 	return nil
 }
 
-func getDeviceByID(db *gorm.DB, w http.ResponseWriter, r *http.Request, id int) {
+func getDeviceByID(db *gorm.DB, w http.ResponseWriter, r *http.Request, id int) Device {
 	var device Device
 	client := &http.Client{Timeout: 3 * time.Second}
 
@@ -141,6 +141,12 @@ func getDeviceByID(db *gorm.DB, w http.ResponseWriter, r *http.Request, id int) 
 		}
 	}
 
+	return device
+
+}
+
+func getDeviceByIDHttp(db *gorm.DB, w http.ResponseWriter, r *http.Request, id int) {
+	device := getDeviceByID(db, w, r, id)
 	deviceJson, err := json.MarshalIndent(device, "", "  ")
 	if err != nil {
 		logger.Error("Error while parsing device", "err", err.Error())
@@ -172,11 +178,11 @@ func get(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 	idStr := r.URL.Query().Get("id")
 	if idStr != "" {
 		id, _ := strconv.Atoi(idStr)
-		getDeviceByID(db, w, r, id)
+		getDeviceByIDHttp(db, w, r, id)
 	} else {
 		result := db.Find(&devices)
 		for _, device := range devices {
-			device.Config = getDeviceConfigFromID(db, int(device.ID))
+			devices = append(devices, getDeviceByID(db, w, r, int(device.ID)))
 		}
 		if result.Error != nil {
 			http.Error(w, "Error reading devices tab", http.StatusInternalServerError)
