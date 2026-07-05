@@ -121,6 +121,7 @@ func getDeviceByID(db *gorm.DB, w http.ResponseWriter, r *http.Request, id int) 
 	if err != nil {
 		logger.Error("Failed to read device", "err", err.Error())
 		device.Config = DeviceConfig{}
+		device.Status = false
 	} else {
 		defer resp.Body.Close()
 		if resp.StatusCode == http.StatusOK {
@@ -136,6 +137,7 @@ func getDeviceByID(db *gorm.DB, w http.ResponseWriter, r *http.Request, id int) 
 			device.Config = config
 		} else {
 			device.Config = DeviceConfig{}
+			device.Status = false
 		}
 	}
 
