@@ -43,7 +43,7 @@ func Handler(db *gorm.DB) http.HandlerFunc {
 		case http.MethodPost:
 			add(db, w, r)
 		case http.MethodPatch:
-			go patch(db, w, r)
+			patch(db, w, r)
 		case http.MethodDelete:
 		}
 	}
@@ -111,20 +111,38 @@ func FindDeviceByIP(ipAddress string, devices []Device) *Device {
 
 func getDeviceByID(db *gorm.DB, w http.ResponseWriter, r *http.Request, id int) {
 	var device Device
+	client := &http.Client{Timeout: 3 * time.Second}
 
-	db.Where("id = ?", id).First(&device)
-
-	resp, err := http.Get(fmt.Sprintf("http://%s/config", device.IpAdr))
-	if err != nil {
-		logger.Error("Failed to read device...")
+	if err := db.Where("id = ?", id).First(&device).Error; err != nil {
+		logger.Error("Device not found", "err", err.Error())
 	}
-	confBdy, err := io.ReadAll(resp.Body)
-	var config DeviceConfig
-	err = json.Unmarshal(confBdy, &config)
 
-	device.Config = config
+	resp, err := client.Get(fmt.Sprintf("http://%s/config", device.IpAdr))
+	if err != nil {
+		logger.Error("Failed to read device", "err", err.Error())
+		device.Config = DeviceConfig{}
+	} else {
+		defer resp.Body.Close()
+		if resp.StatusCode == http.StatusOK {
+			confBdy, errBdy := io.ReadAll(resp.Body)
+			if errBdy != nil {
+				logger.Error("Error while reading body", "err", errBdy.Error())
+			}
+			var config DeviceConfig
+			errMarshal := json.Unmarshal(confBdy, &config)
+			if errMarshal != nil {
+				logger.Error("Error while parsing device config", "err", errMarshal.Error())
+			}
+			device.Config = config
+		} else {
+			device.Config = DeviceConfig{}
+		}
+	}
 
-	deviceJson, _ := json.MarshalIndent(device, "", "  ")
+	deviceJson, err := json.MarshalIndent(device, "", "  ")
+	if err != nil {
+		logger.Error("Error while parsing device", "err", err.Error())
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Write(deviceJson)
@@ -208,7 +226,7 @@ func patch(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Errorf("Error when updating device config: %s", err)
 	} else {
-		logger.Infof("Successfully updated device %s", string(device.ID))
+		logger.Infof("Successfully updated device %s", device.ID)
 	}
 
 	defer resp.Body.Close()
