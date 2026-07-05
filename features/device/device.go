@@ -198,19 +198,21 @@ func patch(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Device already exists", http.StatusBadRequest)
 		return
 	}
-	
+
 	confJson, err_marshal := json.MarshalIndent(device.Config, "", "  ")
 	if err_marshal != nil {
 		logger.Errorf("Error parsing : %s", err_marshal)
 	}
-	
-	resp, err := http.Post("http://" + device.IpAdr + "/config", "application/json", bytes.NewBuffer(confJson))
+
+	resp, err := http.Post("http://"+device.IpAdr+"/config", "application/json", bytes.NewBuffer(confJson))
 	if err != nil {
 		logger.Errorf("Error when updating device config: %s", err)
+	} else {
+		logger.Infof("Successfully updated device %s", string(device.ID))
 	}
-	
+
 	defer resp.Body.Close()
-	
+
 	db.Model(&device).Updates(device)
 
 	logger.Infof("Patched device %s on server with id %s.", device.Name, device.ID)
