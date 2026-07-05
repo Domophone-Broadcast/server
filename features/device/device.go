@@ -156,24 +156,25 @@ func getDeviceByIDHttp(db *gorm.DB, w http.ResponseWriter, r *http.Request, id i
 	w.Write(deviceJson)
 }
 
-func getDeviceConfigFromID(db *gorm.DB, id int) DeviceConfig {
-	var device Device
-	db.Where("id = ?", id).First(&device)
+// func getDeviceConfigFromID(db *gorm.DB, id int) DeviceConfig {
+// 	var device Device
+// 	db.Where("id = ?", id).First(&device)
 
-	resp, err := http.Get(fmt.Sprintf("http://%s/config", device.IpAdr))
-	if err != nil {
-		logger.Error("Failed to read device...")
-	}
-	confBdy, err := io.ReadAll(resp.Body)
-	var config DeviceConfig
-	err = json.Unmarshal(confBdy, &config)
+// 	resp, err := http.Get(fmt.Sprintf("http://%s/config", device.IpAdr))
+// 	if err != nil {
+// 		logger.Error("Failed to read device...")
+// 	}
+// 	confBdy, err := io.ReadAll(resp.Body)
+// 	var config DeviceConfig
+// 	err = json.Unmarshal(confBdy, &config)
 
-	return config
-}
+// 	return config
+// }
 
 // GET get
 func get(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 	var devices []Device
+	var computedDevices []Device
 
 	idStr := r.URL.Query().Get("id")
 	if idStr != "" {
@@ -182,14 +183,14 @@ func get(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 	} else {
 		result := db.Find(&devices)
 		for _, device := range devices {
-			devices = append(devices, getDeviceByID(db, w, r, int(device.ID)))
+			computedDevices = append(computedDevices, getDeviceByID(db, w, r, int(device.ID)))
 		}
 		if result.Error != nil {
 			http.Error(w, "Error reading devices tab", http.StatusInternalServerError)
 			logger.Errorf("Error reading devices tab: %v", result.Error)
 		}
 
-		devicesJson, err_marshal := json.MarshalIndent(devices, "", "  ")
+		devicesJson, err_marshal := json.MarshalIndent(computedDevices, "", "  ")
 		if err_marshal != nil {
 			fmt.Printf("Error marshalling json: %v\n", "")
 			return
