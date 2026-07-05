@@ -50,7 +50,7 @@ func Handler(db *gorm.DB) http.HandlerFunc {
 		case http.MethodPost:
 			add(db, w, r)
 		case http.MethodPatch:
-			patch(db, w, r)
+			go patch(db, w, r)
 		case http.MethodDelete:
 		}
 	}
