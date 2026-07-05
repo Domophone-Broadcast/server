@@ -30,6 +30,8 @@ func main() {
 		utils.GenerateServerDefaults()
 	}
 
+	logger.Info("Latest version running")
+
 	plugins.Init()
 	events.Global = plugins.Instance()
 	plugins.Instance().LoadPlugins(utils.Paths.Plugins)
@@ -42,19 +44,17 @@ func main() {
 	go bell.StartAlarmChecker(utils.Database)
 
 	events.Global.Emit("onInit")
-	
+
 	http.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir(utils.Paths.BaseDir))))
 
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("Hello World")) })
 
-	
 	http.HandleFunc("/update", update.HandleTriggerUpdate)
 	//Chimes
 	http.HandleFunc("/chime", chimes.Handler(utils.Database))
 
 	//Doorbell
 	http.HandleFunc("/doorbell", doorbell.Handler(utils.Database))
-	
 
 	//Commands
 	http.HandleFunc("/play", device.PlayHandler(utils.Database, true))
@@ -70,7 +70,7 @@ func main() {
 	http.HandleFunc("/device", device.Handler(utils.Database))
 
 	//Bell
-	http.HandleFunc("/alarms", bell.Handler(utils.Database))
+	http.HandleFunc("/bell", bell.Handler(utils.Database))
 
 	//Instant_buttons
 	http.HandleFunc("/instant_buttons/", instant_buttons.GetHandler(utils.Database))

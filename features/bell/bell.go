@@ -84,7 +84,7 @@ func add(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 
 	db.Create(&alarm)
 
-	log.Printf("Added alarm %s to server with time : %s:%s", alarm.Name, alarm.Hour, alarm.Min)
+	log.Printf("Added alarm %s to server with time : %s:%s and chime : ", alarm.Name, alarm.Hour, alarm.Min, alarm.Chime)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("New alarm added to server"))
@@ -117,7 +117,7 @@ func patch(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 	//TODO
 }
 
-func checkAlarms(alarms []Alarm, devices []device.Device) {
+func checkAlarms(alarms []Alarm) {
 	now := time.Now()
 	hour, min := now.Hour(), now.Minute()
 	weekday := int(now.Weekday())
@@ -128,12 +128,12 @@ func checkAlarms(alarms []Alarm, devices []device.Device) {
 		if alarm.Hour == hour && alarm.Min == min {
 			for _, day := range alarm.Weekdays {
 				if day == weekday {
-					logger.Infof("Playing: %d", string(alarm.Name))
-					//if alarm.Chime != "" {
-					//	device.PlayHandler(utils.Database, false)
-					//}
-					device.PlayHandler(utils.Database, false)
-					//break
+					logger.Infof("Playing: %d with chime %d", alarm.Name, alarm.Chime)
+					if alarm.Chime != "" {
+						device.PlayHandlerNoHTTP(utils.Database, alarm.Chime)
+					} else {
+						device.PlayHandlerNoHTTP(utils.Database, "")
+					}
 				}
 			}
 		}
@@ -161,7 +161,7 @@ func StartAlarmChecker(db *gorm.DB) {
 			continue
 		}
 
-		checkAlarms(alarms, ldevices)
+		checkAlarms(alarms)
 	}
 }
 

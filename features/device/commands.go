@@ -37,6 +37,30 @@ func DeleteFileOnEach(devices []Device, filename string) {
 
 // PlayHandler handles requests to play audio on loudspeakers.
 // SpecifyChime indicates whether the chime to be played will be specified in the request or if the default one will be used.
+func PlayHandlerNoHTTP(db *gorm.DB, chime string) {
+	var devices []Device
+	db.Find(&devices)
+	if chime != "" {
+		logger.Info("Sending play with special chime")
+		message := "PLAY " + chime
+		logger.Info(message)
+		_, err := network.UdpConn.WriteToUDP([]byte(message), network.BroadcastAdrr)
+		if err != nil {
+			panic(err)
+		}
+	} else {
+		var config shared.Doorbell
+		db.Find(&config)
+		logger.Info("Sending play")
+		message := "PLAY " + config.Chime
+		_, err := network.UdpConn.WriteToUDP([]byte(message), network.BroadcastAdrr)
+		if err != nil {
+			panic(err)
+		}
+	}
+
+}
+
 func PlayHandler(db *gorm.DB, specifyChime bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var devices []Device

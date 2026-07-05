@@ -1,6 +1,7 @@
 package device
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"server/events"
@@ -15,15 +16,7 @@ import (
 
 type Device struct {
 	//Device settings
-	Volume       float64 `json:"volume"`
-	ServerIP     string  `json:"server_ip"`
-	ServerlessOn bool    `json:"serverless_on"`
-	RadioDevice  bool    `json:"radio_device"`
-	StartHour    int     `json:"start_hour"`
-	StartMin     int     `json:"start_min"`
-	StopHour     int     `json:"stop_hour"`
-	StopMin      int     `json:"stop_min"`
-	MulticastIp  string  `json:"multicast_ip"`
+	Config DeviceConfig `gorm:"serializer:json" json:"config"`
 
 	//Server info
 	IpAdr string `json:"ip_adr"`
@@ -77,7 +70,6 @@ func add(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 
 	var device Device
 
-	device.Volume = 1.0
 	device.Groups = []string{}
 
 	err = json.Unmarshal(body, &device)
@@ -85,6 +77,13 @@ func add(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error parsing body", http.StatusBadRequest)
 		return
 	}
+
+	resp, err := http.Get(fmt.Sprintf("http://%s/config", device.IpAdr))
+	confBdy, err := io.ReadAll(resp.Body)
+	var config DeviceConfig
+	err = json.Unmarshal(confBdy, &config)
+
+	device.Config = config
 
 	if device.isExist(db) {
 		http.Error(w, "Device already exists", http.StatusBadRequest)
@@ -115,10 +114,35 @@ func getDeviceByID(db *gorm.DB, w http.ResponseWriter, r *http.Request, id int) 
 
 	db.Where("id = ?", id).First(&device)
 
+	resp, err := http.Get(fmt.Sprintf("http://%s/config", device.IpAdr))
+	if err != nil {
+		logger.Error("Failed to read device...")
+	}
+	confBdy, err := io.ReadAll(resp.Body)
+	var config DeviceConfig
+	err = json.Unmarshal(confBdy, &config)
+
+	device.Config = config
+
 	deviceJson, _ := json.MarshalIndent(device, "", "  ")
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Write(deviceJson)
+}
+
+func getDeviceConfigFromID(db *gorm.DB, id int) DeviceConfig {
+	var device Device
+	db.Where("id = ?", id).First(&device)
+
+	resp, err := http.Get(fmt.Sprintf("http://%s/config", device.IpAdr))
+	if err != nil {
+		logger.Error("Failed to read device...")
+	}
+	confBdy, err := io.ReadAll(resp.Body)
+	var config DeviceConfig
+	err = json.Unmarshal(confBdy, &config)
+
+	return config
 }
 
 // GET get
@@ -131,6 +155,9 @@ func get(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 		getDeviceByID(db, w, r, id)
 	} else {
 		result := db.Find(&devices)
+		for _, device := range devices {
+			device.Config = getDeviceConfigFromID(db, int(device.ID))
+		}
 		if result.Error != nil {
 			http.Error(w, "Error reading devices tab", http.StatusInternalServerError)
 			logger.Errorf("Error reading devices tab: %v", result.Error)
@@ -171,7 +198,19 @@ func patch(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Device already exists", http.StatusBadRequest)
 		return
 	}
-
+	
+	confJson, err_marshal := json.MarshalIndent(device.Config, "", "  ")
+	if err_marshal != nil {
+		logger.Errorf("Error parsing : %s", err_marshal)
+	}
+	
+	resp, err := http.Post("http://" + device.IpAdr + "/config", "application/json", bytes.NewBuffer(confJson))
+	if err != nil {
+		logger.Errorf("Error when updating device config: %s", err)
+	}
+	
+	defer resp.Body.Close()
+	
 	db.Model(&device).Updates(device)
 
 	logger.Infof("Patched device %s on server with id %s.", device.Name, device.ID)
