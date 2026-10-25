@@ -43,7 +43,7 @@ func Handler(db *gorm.DB) http.HandlerFunc {
 
 		switch r.Method {
 		case http.MethodGet:
-			get(db, w, r)
+			get(db, w)
 		case http.MethodPost:
 			add(db, w, r)
 		case http.MethodDelete:
@@ -84,7 +84,7 @@ func add(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 
 	db.Create(&alarm)
 
-	log.Printf("Added alarm %s to server with time : %s:%s and chime : ", alarm.Name, alarm.Hour, alarm.Min, alarm.Chime)
+	log.Printf("Added alarm %s to server with time : %d:%d and chime : %s", alarm.Name, alarm.Hour, alarm.Min, alarm.Chime)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("New alarm added to server"))
@@ -128,7 +128,7 @@ func checkAlarms(alarms []Alarm) {
 		if alarm.Hour == hour && alarm.Min == min {
 			for _, day := range alarm.Weekdays {
 				if day == weekday {
-					logger.Infof("Playing: %d with chime %d", alarm.Name, alarm.Chime)
+					logger.Infof("Playing: %s with chime %s", alarm.Name, alarm.Chime)
 					if alarm.Chime != "" {
 						device.PlayHandlerNoHTTP(utils.Database, alarm.Chime)
 					} else {
@@ -165,7 +165,7 @@ func StartAlarmChecker(db *gorm.DB) {
 	}
 }
 
-func get(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
+func get(db *gorm.DB, w http.ResponseWriter) {
 	var alarms []Alarm
 
 	db.Find(&alarms)

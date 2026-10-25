@@ -23,5 +23,6 @@ type DeviceConfig struct {
 	StartTime       []int   `json:"start_time" gorm:"serializer:json"`
 	StopTime        []int   `json:"stop_time"  gorm:"serializer:json"`
 	Volume          float64 `json:"volume"`
+	SpeakerEnabled  bool    `json:"speaker_enabled"`
 	MulticastIp     string  `json:"multicast_ip"`
 }

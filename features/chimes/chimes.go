@@ -124,6 +124,13 @@ func Delete(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 	db.Find(&devices)
 	device.DeleteFileOnEach(devices, chime.Name)
 
+	filePath := filepath.Join(uploadDir, chime.Name)
+	err_rem := os.Remove(filePath)
+	if err_rem != nil {
+		http.Error(w, "Error removing chime on server", http.StatusInternalServerError)
+		logger.Errorf("Error while removing chime %s", chime.Name)
+	}
+
 	db.Model(&chime).Delete(chime)
 
 	w.WriteHeader(http.StatusOK)

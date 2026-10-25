@@ -1,5 +1,4 @@
 package settings
 
-type ServerSettings struct {
-	
+type Settings struct {
 }

@@ -235,14 +235,14 @@ func patch(db *gorm.DB, w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Errorf("Error when updating device config: %s", err)
 	} else {
-		logger.Infof("Successfully updated device %s", device.ID)
+		logger.Infof("Successfully updated device %d", device.ID)
 	}
 
 	defer resp.Body.Close()
 
 	db.Model(&device).Updates(device)
 
-	logger.Infof("Patched device %s on server with id %s.", device.Name, device.ID)
+	logger.Infof("Patched device %s on server with id %d", device.Name, device.ID)
 
 	events.Global.Emit("onDeviceUpdate", device)
 
