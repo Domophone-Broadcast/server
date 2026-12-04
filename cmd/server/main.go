@@ -10,6 +10,7 @@ import (
 	"server/features/doorbell"
 	"server/features/groups"
 	"server/features/instant_buttons"
+	"server/features/spotify"
 	"server/features/update"
 	"server/plugins"
 	"server/shared"
@@ -74,6 +75,9 @@ func main() {
 
 	//Instant_buttons
 	http.HandleFunc("/instant_buttons/", instant_buttons.GetHandler(utils.Database))
+
+	//Spotify
+	http.HandleFunc("/spotify", spotify.Handler())
 
 	logger.Info("Latest server loaded")
 	logger.Info("Server started", "adress", "http://localhost:8080")
